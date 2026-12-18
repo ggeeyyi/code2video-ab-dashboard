@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090b10">
+  <title>Code2Video A/B Studio</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./app.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="#overview">
+      <svg width="35" height="34" viewBox="0 0 36 34" aria-hidden="true">
+        <path fill="#56b4e9" d="M1 5Q1 1 5 3L22 13L16 17L8 12V27L5 29Q1 31 1 27Z"/>
+        <path fill="#f5a524" d="M13 8V3Q13 0 16 2L34 14Q37 17 34 20L16 32Q13 34 13 31V25L26 17Z"/>
+        <path fill="#cdefff" d="M10 14L16 18L10 22Z"/>
+      </svg>
+      Code2Video <span>A/B Studio</span>
+    </a>
+    <nav aria-label="Sections">
+      <a href="#overview" class="current">Overview</a>
+      <a href="#theater">Video Theater</a>
+      <a href="#cost">Money &amp; Cost</a>
+      <a href="#quality">Quality Audit</a>
+    </nav>
+    <div class="status" id="status"></div>
+    <div class="seg currency" role="group" aria-label="Display currency"></div>
+  </div>
+</header>
+<main>
+  <div id="error" role="alert" hidden></div>
+  <section id="overview">
+    <div class="hero">
+      <div class="hero-image"><img id="featured" alt="" fetchpriority="high"></div>
+      <div class="wrap hero-inner">
+        <div>
+          <div class="eyebrow" id="scope-summary"></div>
+          <h1>Benchmark overview</h1>
+          <div id="arms"></div>
+        </div>
+        <div class="feature-controls">
+          <button id="open-feature"></button>
+          <button id="prev-feature" data-icon="left" aria-label="Previous featured frame"></button>
+          <button id="next-feature" data-icon="right" aria-label="Next featured frame"></button>
+        </div>
+      </div>
+    </div>
+    <div class="wrap dashboard">
+      <div id="kpis" aria-label="Run metrics"></div>
+      <div class="panel deck">
+        <div class="deck-head">
+          <h3><i data-icon="settings"></i>Pricing &amp; cost</h3>
+          <div class="group" id="presets" role="group" aria-label="Rate presets"></div>
+          <div class="exchange"><small id="fx"></small><div class="seg currency" role="group" aria-label="Pricing currency"></div></div>
+          <button class="icon-btn" id="fold" data-icon="up" aria-label="Toggle pricing controls" aria-expanded="true" aria-controls="rates"></button>
+        </div>
+        <div id="rates">
+          <label class="gpu-select">GPU scope
+            <span class="field"><i data-icon="gpu"></i><select id="gpu">
+              <option value="all">All H20 GPU (Agent + Re-render)</option>
+              <option value="clean">Clean Re-render GPU Only</option>
+              <option value="api">LLM API Only</option>
+            </select><i data-icon="down"></i></span>
+          </label>
+        </div>
+        <div class="disclosure"><i data-icon="info"></i><div id="note"></div></div>
+      </div>
+    </div>
+  </section>
+  <section class="wrap block" id="theater">
+    <div class="section-head">
+      <h2><i data-icon="film"></i>Video Theater</h2>
+      <button class="basic" id="lightbox"><i data-icon="grid"></i>Open Contact Sheet Lightbox</button>
+    </div>
+    <div id="tasks" role="group" aria-label="Choose a film"></div>
+    <div class="panel cinema">
+      <div class="mode-row">
+        <div class="tabs" id="modes" role="group" aria-label="Theater view">
+          <button data-mode="video"><i data-icon="dual"></i>Synchronized Dual Video</button>
+          <button data-mode="wipe"><i data-icon="wipe"></i>1080p Wipe Slider</button>
+          <button data-mode="sheet"><i data-icon="grid"></i>9-Segment Contact Sheet</button>
+        </div>
+        <div id="format" class="mono"></div>
+      </div>
+      <div id="video">
+        <div class="screens">
+          <div><div class="slate"></div><video id="left" muted playsinline preload="metadata" aria-label="Control"></video></div>
+          <div><div class="slate"></div><video id="right" muted playsinline preload="metadata" aria-label="Treatment"></video></div>
+        </div>
+        <div class="transport">
+          <button id="play" aria-label="Play both videos" data-icon="play" title="Play / pause (Space)"></button>
+          <div class="time mono"><span id="now"></span> / <span id="duration"></span></div>
+          <div class="scrub"><div id="ticks"></div><input type="range" id="timeline" min="0" step="0.01" value="0" aria-label="Seek both videos"></div>
+          <select id="speed" aria-label="Playback speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+          <div id="sound" class="seg" role="group" aria-label="Audio source"></div>
+        </div>
+        <div id="play-error" role="status" hidden></div>
+      </div>
+      <div id="wipe" hidden>
+        <div class="wipe-options">
+          <button id="previous-frame" class="icon-btn" data-icon="left" aria-label="Previous audited moment"></button>
+          <button id="next-frame" class="icon-btn" data-icon="right" aria-label="Next audited moment"></button>
+          <span class="mono" id="frame-info"></span>
+          <button id="pair" class="basic" aria-pressed="false"><i data-icon="dual"></i>Side-by-Side Pair</button>
+          <button id="fullscreen" class="basic"><i data-icon="full"></i><span>Open Fullscreen</span></button>
+        </div>
+        <div class="stage" id="stage">
+          <div id="split">
+            <img alt="Treatment keyframe" id="after">
+            <img alt="Control keyframe" id="before">
+            <div class="divider"><span><i data-icon="left"></i><i data-icon="right"></i></span></div>
+            <input type="range" id="position" aria-label="Wipe position" min="0" max="100" value="50" step="0.1">
+          </div>
+          <div id="side" hidden><div><img alt="Control half of pair"></div><div><img alt="Treatment half of pair"></div></div>
+          <span class="corner c">Control (no-skill)</span><span class="corner t">Treatment (nano-code2video)</span>
+        </div>
+      </div>
+      <div id="sheet" hidden><button aria-label="Enlarge contact sheet"><img alt="Nine segments per arm"></button></div>
+      <div class="cue-head"><span>Audited moments</span><small id="shortcut">Space &nbsp; play / pause &nbsp; · &nbsp; J / L &nbsp; seek ±2s</small></div>
+      <div id="moments"></div>
+    </div>
+    <div id="telemetry"></div>
+  </section>
+  <section class="wrap block" id="cost">
+    <div class="section-head"><h2><i data-icon="chart"></i>Money &amp; Cost</h2><a href="#overview" class="basic"><i data-icon="settings"></i>Adjust pricing</a></div>
+    <div class="panel" id="insight" aria-live="polite"></div>
+    <div class="charts">
+      <article class="panel">
+        <div class="row"><h3>Cost by task</h3><small id="cost-unit"></small></div>
+        <div class="legend" id="segments"></div>
+        <div id="bars" class="chart"></div>
+      </article>
+      <article class="panel">
+        <div class="row"><h3>Efficiency frontier</h3>
+          <div class="seg" id="axis" role="group" aria-label="Horizontal axis">
+            <button data-axis="cost">Total cost Δ%</button>
+            <button data-axis="code">Authored code tokens Δ%</button>
+          </div>
+        </div>
+        <div class="legend" id="engines"></div>
+        <div id="scatter" class="chart"></div>
+      </article>
+    </div>
+    <div class="panel ledger">
+      <div class="row"><h3>Token, H20 GPU &amp; cost breakdown</h3><small id="scope-note"></small></div>
+      <div class="scroll" tabindex="0" role="region" aria-label="Cost breakdown"><table id="breakdown"></table></div>
+      <details id="jobs">
+        <summary><i data-icon="gpu"></i>H20 GPU audit &amp; methodology<i data-icon="down"></i></summary>
+        <div id="method"></div>
+      </details>
+    </div>
+  </section>
+  <section class="wrap block" id="quality">
+    <div class="section-head"><h2><i data-icon="scan"></i>Quality Audit</h2><span class="mono judge"></span></div>
+    <div class="panel matrix">
+      <div class="row"><h3>Quality by dimension</h3><div class="legend"><span class="c">Control</span> → <span class="t">Treatment</span> &nbsp; Δ (T − C)</div></div>
+      <div class="scroll" tabindex="0" role="region" aria-label="Score heatmap"><table id="heatmap"></table></div>
+      <div id="inspect"></div>
+    </div>
+    <h3 class="audit-title">Skill &amp; root-cause explorer</h3>
+    <div id="rollup"></div>
+    <div class="row filters">
+      <div class="group" id="filter" role="group" aria-label="Filter regressions">
+        <button data-filter="all">All Regressions</button><button data-filter="high">High Severity</button>
+        <button data-filter="skill">Skill / Indirect-Skill Only</button><button data-filter="stochastic">Stochastic Only</button>
+      </div>
+      <div class="group"><button id="expand" class="basic">Expand All</button><button id="collapse" class="basic">Collapse All</button></div>
+    </div>
+    <div id="audits"></div>
+  </section>
+</main>
+<footer class="wrap"><span>Code2Video A/B Studio</span><span class="web-note">Web videos are 1080p H.264 <code>+faststart</code> streaming encodes of the original benchmark outputs (metrics &amp; quality scores reflect the original CRF&le;18 renders).</span><span class="judge"></span></footer>
+<dialog id="modal" aria-labelledby="caption">
+  <div class="modal-bar">
+    <strong id="caption"></strong>
+    <div id="zoom" class="seg"><button data-native="false">Fit</button><button data-native="true">100% Native Zoom</button></div>
+    <button class="icon-btn" id="close" aria-label="Close lightbox" data-icon="close"></button>
+  </div>
+  <div class="viewer"><img alt="Full task contact sheet"></div>
+</dialog>
+<div id="tip" role="tooltip" hidden></div>
+</body>
+</html>
