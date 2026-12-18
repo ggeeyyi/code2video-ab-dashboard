@@ -1,6 +1,6 @@
 {
   "schema_version": "2.0-3way",
-  "generated_at_utc": "2026-12-18T09:46:53Z",
+  "generated_at_utc": "2026-12-18T12:09:24Z",
   "meta": {
     "benchmark": "code2video-bench-ab-6tasks-1080p",
     "title": "Code2Video 3-Way Studio",
@@ -38,15 +38,19 @@
       "tide-bell-2d",
       "concorde-chasing-sun"
     ],
-    "timeout_v3_tasks": [
+    "billed_tasks": 6,
+    "unbilled_tasks": 0,
+    "rerun_v3_tasks": [
       "wandering-earth-elevator",
       "gummy-bears-merge"
     ],
-    "gpu_methodology": "Cluster-reconciled active H20 GPU-hours across all 78 normal batch jobs (46 Control, 17 V2, 15 V3), combining Agent-Session GPU-hours (12.7450h C / 14.4752h V2 / 14.0025h V3) and Clean Harness Re-render GPU-hours (5.8458h C / 10.0644h V2 / 10.0654h V3). Timed-out, truncated, and post-timeout cluster jobs (including Space Elevator V3 job 83fb8f43b8: 2.4778h) were reconciled directly against cluster records; queue admission waits are excluded from active GPU billing. Three.js and Python 2D tasks ran CPU-locally (0.00 H20 GPU-hours).",
-    "llm_accounting_note": "Token usage is parsed directly from Codex turn.completed events (uncached = total_input - cached_input). Space Elevator V3 and Gummy Bears V3 hit the 5,400s agent wall timeout before turn.completed; their V3 LLM usage is marked N/A (never 0). Paired n=4 aggregates (Slow Light, Snowflake, Tide Bell 2D, Concorde) provide exact apples-to-apples LLM billing across all three arms."
+    "timeout_v3_tasks": [],
+    "rerun_note": "Wandering Earth Elevator V3 ($3.74) and Gummy Bears Merge V3 ($3.61) were cleanly rerun with --timeout 7200 to recover full turn.completed billing (6/6 real $63.88 → $20.74, -67.5%), while their 7-dimension Astra quality audit scores reflect the initial V3 run (results-astra5-45s-1080p-v3).",
+    "gpu_methodology": "Cluster-reconciled H20 usage covers 75 batch jobs (46 Control, 17 V2, 12 V3). V3 used 20.1936h (10.0972h agent + 10.0964h clean harness rerender). For the Space Elevator and Gummy Bears --timeout 7200 reruns, each batch contributes 8 GPUs × logged wall seconds / 3600, rounded to four decimals. Queue waits are excluded. Three.js and Python 2D ran locally on CPU.",
+    "llm_accounting_note": "All arms have 6/6 real Codex turn.completed usage records after clean --timeout 7200 reruns of Space Elevator and Gummy Bears V3. Uncached input equals total input minus cached input. Official Astra LLM costs sum the six task charges rounded to four decimals ($63.88 → $20.74, -67.5% from Control to V3). The paired n=4 subset excludes both reruns. Their 7-dimension Astra scores reflect the initial V3 run (results-astra5-45s-1080p-v3)."
   },
   "pricing": {
-    "subscription_note": "All 18 Codex runs (Control, V2, V3) executed on a prolite subscription. Dollar and CNY costs are transparent rate-based API + H20 cloud compute equivalents computed directly from logged uncached/cached/output tokens and Cluster-reconciled active H20 GPU-hours. Two V3 Blender runs (Space Elevator & Gummy Bears) reached the 5,400s agent timeout before Codex emitted turn.completed (clean harness rerenders passed 6/6), so their V3 LLM token usage is marked N/A rather than zero; paired n=4 totals provide exact apples-to-apples LLM billing across Slow Light, Snowflake, Tide Bell 2D, and Concorde.",
+    "subscription_note": "All 18 runs used a prolite subscription. USD and CNY amounts are rate-based API + H20 cloud compute equivalents. Clean --timeout 7200 reruns of Space Elevator and Gummy Bears restored 6/6 real turn.completed records per arm. At official Astra rates, the Control to V3 LLM comparison is $63.88 → $20.74 (-67.5%). V3 used 20.1936 H20 GPU-hours (10.0972 agent + 10.0964 rerender). The two reruns retain their initial V3 Astra quality scores.",
     "fx_usd_to_cny": 7.25,
     "default_preset": "astra_official",
     "presets": [
@@ -133,6 +137,8 @@
       "agent_completed": 6,
       "timed_out_runs": 0,
       "llm_reported_runs": 6,
+      "billed_tasks": 6,
+      "unbilled_tasks": 0,
       "llm_complete": true,
       "authored_tokens": 205221,
       "pure_code_tokens": 244020,
@@ -231,6 +237,8 @@
       "agent_completed": 6,
       "timed_out_runs": 0,
       "llm_reported_runs": 6,
+      "billed_tasks": 6,
+      "unbilled_tasks": 0,
       "llm_complete": true,
       "authored_tokens": 114011,
       "pure_code_tokens": 144576,
@@ -326,97 +334,99 @@
       "runs": 6,
       "media_pass": 6,
       "rerender_ok": 6,
-      "agent_completed": 4,
-      "timed_out_runs": 2,
-      "llm_reported_runs": 4,
-      "llm_complete": false,
-      "authored_tokens": 122943,
-      "pure_code_tokens": 152708,
-      "loc": 5928,
-      "audio_loc": 781,
-      "src_files": 23,
+      "agent_completed": 6,
+      "timed_out_runs": 0,
+      "llm_reported_runs": 6,
+      "billed_tasks": 6,
+      "unbilled_tasks": 0,
+      "llm_complete": true,
+      "authored_tokens": 118456,
+      "pure_code_tokens": 146692,
+      "loc": 5658,
+      "audio_loc": 719,
+      "src_files": 22,
       "src_files_median": 4.0,
-      "lines_gt_120": 187,
-      "mp4_bytes": 929794223,
-      "mp4_gib": 0.866,
-      "agent_wall_s": 19204.46,
-      "render_s": 6290.32,
-      "input_tokens": null,
-      "cached_input_tokens": null,
-      "uncached_input_tokens": null,
-      "output_tokens": null,
-      "reasoning_output_tokens": null,
-      "total_session_tokens": null,
-      "input_tokens_reported": 13177053,
-      "cached_input_tokens_reported": 12872134,
-      "uncached_input_tokens_reported": 304919,
-      "output_tokens_reported": 144937,
-      "reasoning_output_tokens_reported": 26281,
-      "total_session_tokens_reported": 13321990,
-      "cache_hit_pct": 97.69,
-      "agent_gpu_hours": 14.0025,
-      "rerender_gpu_hours": 10.0654,
-      "total_gpu_hours": 24.0679,
-      "agent_normal_batch_jobs": 9,
+      "lines_gt_120": 202,
+      "mp4_bytes": 959725858,
+      "mp4_gib": 0.894,
+      "agent_wall_s": 13546.41,
+      "render_s": 5694.2,
+      "input_tokens": 22209544,
+      "cached_input_tokens": 21719052,
+      "uncached_input_tokens": 490492,
+      "output_tokens": 203336,
+      "reasoning_output_tokens": 35407,
+      "total_session_tokens": 22412880,
+      "input_tokens_reported": 22209544,
+      "cached_input_tokens_reported": 21719052,
+      "uncached_input_tokens_reported": 490492,
+      "output_tokens_reported": 203336,
+      "reasoning_output_tokens_reported": 35407,
+      "total_session_tokens_reported": 22412880,
+      "cache_hit_pct": 97.79,
+      "agent_gpu_hours": 10.0972,
+      "rerender_gpu_hours": 10.0964,
+      "total_gpu_hours": 20.1936,
+      "agent_normal_batch_jobs": 6,
       "rerender_normal_batch_jobs": 6,
-      "total_events": 1392,
-      "shell_cmds": 250,
-      "failed_cmds": 18,
-      "code_edit_cmds": 81,
-      "scene_edit_cmds": 65,
-      "preview_cmds": 43,
-      "full_render_cmds": 9,
-      "qa_cmds": 36,
-      "contact_sheets": 22,
+      "total_events": 1272,
+      "shell_cmds": 224,
+      "failed_cmds": 16,
+      "code_edit_cmds": 73,
+      "scene_edit_cmds": 59,
+      "preview_cmds": 34,
+      "full_render_cmds": 8,
+      "qa_cmds": 32,
+      "contact_sheets": 25,
       "motion_clips": 0,
-      "view_image_calls": 22,
-      "visual_bursts": 18,
-      "visual_fix_cycles": 14,
-      "post_full_fix_cycles": 1,
-      "subagents": 5,
+      "view_image_calls": 28,
+      "visual_bursts": 23,
+      "visual_fix_cycles": 13,
+      "post_full_fix_cycles": 0,
+      "subagents": 2,
       "astra_quality_mean": 7.8268,
       "picture_only_mean": 7.7797,
       "audio_only_mean": 8.1167,
       "preset_costs": {
         "astra_official": {
-          "uncached_in_usd": null,
-          "cached_in_usd": null,
-          "out_usd": null,
-          "llm_usd": null,
-          "gpu_usd": 60.1698,
-          "total_usd": null,
-          "reported_llm_usd": 13.3857,
-          "llm_complete": false
+          "uncached_in_usd": 3.9239,
+          "cached_in_usd": 8.6876,
+          "out_usd": 8.1334,
+          "llm_usd": 20.7449,
+          "gpu_usd": 50.484,
+          "total_usd": 71.2289,
+          "reported_llm_usd": 20.7449,
+          "llm_complete": true
         },
         "flagship": {
-          "uncached_in_usd": null,
-          "cached_in_usd": null,
-          "out_usd": null,
-          "llm_usd": null,
-          "gpu_usd": 60.1698,
-          "total_usd": null,
-          "reported_llm_usd": 10.1347,
-          "llm_complete": false
+          "uncached_in_usd": 2.4525,
+          "cached_in_usd": 10.8595,
+          "out_usd": 3.05,
+          "llm_usd": 16.362,
+          "gpu_usd": 50.484,
+          "total_usd": 66.846,
+          "reported_llm_usd": 16.362,
+          "llm_complete": true
         },
         "gpt5_class": {
-          "uncached_in_usd": null,
-          "cached_in_usd": null,
-          "out_usd": null,
-          "llm_usd": null,
-          "gpu_usd": 60.1698,
-          "total_usd": null,
-          "reported_llm_usd": 3.4395,
-          "llm_complete": false
+          "uncached_in_usd": 0.6131,
+          "cached_in_usd": 2.7149,
+          "out_usd": 2.0334,
+          "llm_usd": 5.3614,
+          "gpu_usd": 50.484,
+          "total_usd": 55.8454,
+          "reported_llm_usd": 5.3614,
+          "llm_complete": true
         },
         "spot_h20": {
-          "uncached_in_usd": null,
-          "cached_in_usd": null,
-          "out_usd": null,
-          "llm_usd": null,
-          "gpu_usd": 43.3222,
-          "total_usd": null,
-          "reported_llm_usd": 6.6928,
-          "llm_complete": false
+          "uncached_in_usd": 1.962,
+          "cached_in_usd": 4.3438,
+          "out_usd": 4.0667,
+          "llm_usd": 10.3725,
+          "gpu_usd": 36.3485,
+          "total_usd": 46.721,
+          "reported_llm_usd": 10.3725,
+          "llm_complete": true
         }
       }
     },
@@ -427,7 +437,8 @@
         "tide-bell-2d",
         "concorde-chasing-sun"
       ],
-      "excluded_timeout_tasks": [
+      "excluded_timeout_tasks": [],
+      "excluded_rerun_tasks": [
         "wandering-earth-elevator",
         "gummy-bears-merge"
       ],
@@ -438,6 +449,8 @@
         "agent_completed": 4,
         "timed_out_runs": 0,
         "llm_reported_runs": 4,
+        "billed_tasks": 4,
+        "unbilled_tasks": 0,
         "llm_complete": true,
         "authored_tokens": 128208,
         "pure_code_tokens": 149796,
@@ -536,6 +549,8 @@
         "agent_completed": 4,
         "timed_out_runs": 0,
         "llm_reported_runs": 4,
+        "billed_tasks": 4,
+        "unbilled_tasks": 0,
         "llm_complete": true,
         "authored_tokens": 73393,
         "pure_code_tokens": 90355,
@@ -634,6 +649,8 @@
         "agent_completed": 4,
         "timed_out_runs": 0,
         "llm_reported_runs": 4,
+        "billed_tasks": 4,
+        "unbilled_tasks": 0,
         "llm_complete": true,
         "authored_tokens": 80433,
         "pure_code_tokens": 96856,
@@ -728,20 +745,24 @@
     },
     "deltas": {
       "v3_vs_c": {
-        "authored_tokens_pct": -40.09,
-        "pure_code_tokens_pct": -37.42,
-        "loc_pct": -45.49,
-        "src_files_pct": -82.84,
-        "render_s_pct": 18.62,
-        "agent_gpu_hours_pct": 9.87,
-        "rerender_gpu_hours_pct": 72.18,
-        "total_gpu_hours_pct": 29.46,
-        "shell_cmds_pct": -69.4,
-        "view_image_pct": -88.72,
-        "visual_fix_cycles_pct": -80.28,
+        "authored_tokens_pct": -42.28,
+        "pure_code_tokens_pct": -39.89,
+        "loc_pct": -47.97,
+        "src_files_pct": -83.58,
+        "render_s_pct": 7.38,
+        "agent_gpu_hours_pct": -20.78,
+        "rerender_gpu_hours_pct": 72.71,
+        "total_gpu_hours_pct": 8.62,
+        "shell_cmds_pct": -72.58,
+        "view_image_pct": -85.64,
+        "visual_fix_cycles_pct": -81.69,
         "astra_quality_delta": -0.4748,
         "picture_only_delta": -0.474,
         "audio_only_delta": -0.4667,
+        "n6_input_tokens_pct": -79.41,
+        "n6_output_tokens_pct": -38.65,
+        "n6_total_session_tokens_pct": -79.28,
+        "n6_llm_usd_pct": -67.52,
         "n4_input_tokens_pct": -80.34,
         "n4_cached_input_tokens_pct": -80.62,
         "n4_uncached_input_tokens_pct": -50.04,
@@ -749,20 +770,24 @@
         "n4_total_gpu_hours_pct": -19.14
       },
       "v3_vs_v2": {
-        "authored_tokens_pct": 7.83,
-        "pure_code_tokens_pct": 5.62,
-        "loc_pct": 5.27,
-        "src_files_pct": 27.78,
-        "render_s_pct": -0.6,
-        "agent_gpu_hours_pct": -3.27,
-        "rerender_gpu_hours_pct": 0.01,
-        "total_gpu_hours_pct": -1.92,
-        "shell_cmds_pct": -62.63,
-        "view_image_pct": -95.01,
-        "visual_fix_cycles_pct": -75.0,
+        "authored_tokens_pct": 3.9,
+        "pure_code_tokens_pct": 1.46,
+        "loc_pct": 0.48,
+        "src_files_pct": 22.22,
+        "render_s_pct": -10.02,
+        "agent_gpu_hours_pct": -30.24,
+        "rerender_gpu_hours_pct": 0.32,
+        "total_gpu_hours_pct": -17.71,
+        "shell_cmds_pct": -66.52,
+        "view_image_pct": -93.65,
+        "visual_fix_cycles_pct": -76.79,
         "astra_quality_delta": -0.0543,
         "picture_only_delta": -0.1157,
         "audio_only_delta": 0.2667,
+        "n6_input_tokens_pct": -75.93,
+        "n6_output_tokens_pct": -19.96,
+        "n6_total_session_tokens_pct": -75.77,
+        "n6_llm_usd_pct": -62.11,
         "n4_input_tokens_pct": -63.99,
         "n4_cached_input_tokens_pct": -64.27,
         "n4_uncached_input_tokens_pct": -46.01,
@@ -784,6 +809,10 @@
         "astra_quality_delta": -0.4205,
         "picture_only_delta": -0.3583,
         "audio_only_delta": -0.7333,
+        "n6_input_tokens_pct": -14.45,
+        "n6_output_tokens_pct": -23.35,
+        "n6_total_session_tokens_pct": -14.48,
+        "n6_llm_usd_pct": -14.28,
         "n4_input_tokens_pct": -45.41,
         "n4_cached_input_tokens_pct": -45.76,
         "n4_uncached_input_tokens_pct": -7.47,
@@ -898,7 +927,7 @@
     }
   },
   "empirical_audit": {
-    "headline": "V3 delivers a major development-efficiency breakthrough (-80.3% LLM input vs Control and -64.0% vs V2 across the 4 comparable runs; -69.4% commands across all 6 tasks) and substantially recovers audio (+0.27 vs V2, 5/6 wins, 6/6 dedicated audio.py modules), but picture quality slips (-0.12 vs V2, -0.47 vs Control) as low-turn contact-sheet QA (view_image 441→22, fix cycles 56→14) lets local geometry, physics, and state defects slip through.",
+    "headline": "The initial V3 audit found stronger audio (+0.27 vs V2, 5/6 wins) and weaker picture quality (-0.12 vs V2, -0.47 vs Control). Its findings and scorecard describe the original runs, before the clean Space Elevator and Gummy Bears reruns.",
     "v2_regression_fates": {
       "FIXED_IN_V3": 11,
       "PARTIALLY_FIXED": 40,
@@ -1131,6 +1160,7 @@
       "duration_s": 45.0,
       "frames": 1080,
       "in_paired_n4": false,
+      "rerun_note": "Wandering Earth Elevator V3 ($3.74) and Gummy Bears Merge V3 ($3.61) were cleanly rerun with --timeout 7200 to recover full turn.completed billing (6/6 real $63.88 → $20.74, -67.5%), while their 7-dimension Astra quality audit scores reflect the initial V3 run (results-astra5-45s-1080p-v3).",
       "visual_note": "Both render the full 9-milestone unbroken ascent (`07` gantry release → quad-thruster ignition → top-down port → cloud pierce → cobalt stratosphere → curved Earth + RCS → rotating ring station). Treatment (`2` files, `-51.8%` tokens) matches Control's mechanical/lighting richness and adds a striking cyclone swirl over Earth (`seg 7`), while embedding its 67-line verify/fade/mux Python heredoc inside `render.sh` (`76L`).",
       "compare_sheet_url": "./media/sheets/compare_3way_wandering-earth-elevator.jpg",
       "compare_sheet_3way_url": "./media/sheets/compare_3way_wandering-earth-elevator.jpg",
@@ -1270,7 +1300,7 @@
             "rerender_jobs_count": 1,
             "agent_jobs": [
               {
-                "job_id": "h20-batch-job-ae8da22b19",
+                "job_id": "c2v-render-ae8da22b19-normal-20261218-021528",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -1282,7 +1312,7 @@
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-cbeb9271c9",
+                "job_id": "c2v-render-cbeb9271c9-normal-20261218-021032",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -1296,7 +1326,7 @@
             ],
             "rerender_jobs": [
               {
-                "job_id": "h20-batch-job-ca13e9b3f3",
+                "job_id": "c2v-render-ca13e9b3f3-normal-20261218-023806",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -1460,7 +1490,7 @@
             "rerender_jobs_count": 1,
             "agent_jobs": [
               {
-                "job_id": "h20-batch-job-6212060ee1",
+                "job_id": "c2v-render-6212060ee1-normal-20261218-040410",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -1472,7 +1502,7 @@
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-e10bc2a0a9",
+                "job_id": "c2v-render-e10bc2a0a9-normal-20261218-033839",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -1486,7 +1516,7 @@
             ],
             "rerender_jobs": [
               {
-                "job_id": "h20-batch-job-a4bca15bee",
+                "job_id": "c2v-render-a4bca15bee-normal-20261218-041428",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -1606,243 +1636,209 @@
           "arm": "nano-code2video-v3",
           "media_pass": true,
           "rerender_ok": true,
-          "agent_mp4_existed": false,
-          "timed_out_5400s": true,
-          "harness_error": "timeout after 5400s",
+          "agent_mp4_existed": true,
+          "timed_out_5400s": false,
+          "harness_error": null,
           "video_url": "./media/videos/wandering-earth-elevator__v3.mp4",
-          "mp4_bytes": 93684441,
-          "mp4_mib": 89.34,
-          "agent_wall_s": 5400.03,
-          "render_s": 1924.64,
+          "mp4_bytes": 106590286,
+          "mp4_mib": 101.65,
+          "agent_wall_s": 2372.03,
+          "render_s": 1430.36,
           "code": {
-            "authored_tokens": 26453,
-            "pure_code_tokens": 34708,
-            "loc": 1253,
-            "src_files": 4,
+            "authored_tokens": 22440,
+            "pure_code_tokens": 29858,
+            "loc": 1028,
+            "src_files": 3,
             "max_dir_depth": 0,
-            "lines_gt_120": 27,
-            "max_line_len": 669,
+            "lines_gt_120": 36,
+            "max_line_len": 553,
             "file_list": [
               "audio.py",
-              "planet.py",
               "render.sh",
               "scene.py"
             ]
           },
           "tokens": {
-            "llm_usage_available": false,
-            "timeout_5400s": true,
-            "turns": 0,
-            "input_tokens": null,
-            "cached_input_tokens": null,
-            "uncached_input_tokens": null,
-            "cache_hit_pct": null,
-            "output_tokens": null,
-            "reasoning_output_tokens": null,
-            "total_session_tokens": null,
-            "note": "Agent timed out mid-turn at 5400s before Codex emitted turn.completed; token usage is unreported (not zero) — see total_events and completed_command_executions for activity scale."
+            "llm_usage_available": true,
+            "timeout_5400s": false,
+            "turns": 1,
+            "input_tokens": 4628290,
+            "cached_input_tokens": 4530068,
+            "uncached_input_tokens": 98222,
+            "cache_hit_pct": 97.88,
+            "output_tokens": 28664,
+            "reasoning_output_tokens": 4274,
+            "total_session_tokens": 4656954,
+            "note": "Full turn.completed billing from the clean Blender V3 rerun with --timeout 7200."
           },
           "gpu": {
             "compute_type": "h20_gpu",
             "uses_h20_batch": true,
-            "agent_gpu_hours": 5.0746,
-            "rerender_gpu_hours": 2.4737,
-            "total_gpu_hours": 7.5483,
-            "agent_jobs_count": 3,
+            "agent_gpu_hours": 2.7735,
+            "rerender_gpu_hours": 2.7434,
+            "total_gpu_hours": 5.5169,
+            "agent_jobs_count": 1,
             "rerender_jobs_count": 1,
             "agent_jobs": [
               {
-                "job_id": "h20-batch-job-83fb8f43b8",
-                "gpus": 8,
-                "mode": "blend_anim",
-                "status": "succeeded_after_agent_timeout",
-                "wall_s": 1115.0,
-                "render_s": null,
-                "files": null,
-                "gpu_hours": 2.4778,
-                "source": "cluster_reconciled",
-                "note": "Submitted by [E264] clean bash render.sh at 14:35:36; Codex timed out at 14:48 mid-batch, while cluster job succeeded in 18m35s (1115s)"
-              },
-              {
-                "job_id": "h20-batch-job-c9adc38331",
+                "job_id": "c2v-render-4c30a49fe6-normal-20261218-183349",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
-                "wall_s": 1108.56,
-                "render_s": 1097.78,
+                "wall_s": 1248.08,
+                "render_s": 1236.43,
                 "files": 1080,
-                "gpu_hours": 2.4635,
+                "gpu_hours": 2.7735,
                 "source": "log_batch_done",
                 "note": null
-              },
-              {
-                "job_id": "h20-batch-job-f6733ce09e",
-                "gpus": 8,
-                "mode": "blend_anim",
-                "status": "timed_out_in_queue",
-                "wall_s": 60.0,
-                "render_s": null,
-                "files": null,
-                "gpu_hours": 0.1333,
-                "source": "cluster_reconciled",
-                "note": "Queued 29m51s waiting for cluster admission; ran 60s before batch-blender 1800s timeout killed it (0.133 active GPU-h; 4.000 wall-timeout GPU-h equivalent)"
               }
             ],
             "rerender_jobs": [
               {
-                "job_id": "h20-batch-job-0dbe701df4",
+                "job_id": "c2v-render-9825fe7483-normal-20261218-185951",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
-                "wall_s": 1113.18,
-                "render_s": 1097.77,
+                "wall_s": 1234.54,
+                "render_s": 1223.51,
                 "files": 1080,
-                "gpu_hours": 2.4737,
+                "gpu_hours": 2.7434,
                 "source": "log_batch_done",
                 "note": null
               }
             ],
-            "accounting_notes": "Includes (1) timed-out job f6733ce09e (queued 29m51s, active 60s = 0.1333 GPU-h billed; 1800s wall-timeout), (2) completed job c9adc38331 (1108.56s = 2.4635 GPU-h), and (3) Cluster-reconciled job 83fb8f43b8 submitted by [E264] at 14:35:36 right before 5400s timeout (succeeded on cluster in 1115s = 2.4778 GPU-h; not printed to stdout.0.txt). Excluding post-timeout cluster completion 83fb8f43b8: agent=2.5968 GPU-h, total=5.0705 GPU-h."
+            "accounting_notes": "Each completed batch used 8 H20 GPUs. Active hours use the logged batch wall time."
           },
           "objective": {
             "video": {
-              "file_size_mib": 89.34,
-              "video_bitrate_kbps": 16329.3,
+              "file_size_mib": 101.65,
+              "video_bitrate_kbps": 18623.8,
               "width": 1920,
               "height": 1080,
               "fps": 24.0,
               "nb_frames": 1080,
               "bt709_complete": true,
-              "luma_mean": 106.874,
-              "luma_std_global": 76.628,
-              "bright_clip_pct": 0.2777,
-              "any_rgb_clip_pct": 0.6563,
-              "saturation_mean": 0.2533,
-              "edge_sharpness_laplacian": 151.48,
-              "temporal_mad_mean": 10.5154,
-              "temporal_mad_p95": 20.9648,
-              "temporal_mad_max": 35.9078,
+              "luma_mean": 101.04,
+              "luma_std_global": 77.48,
+              "bright_clip_pct": 0.4114,
+              "any_rgb_clip_pct": 0.7312,
+              "saturation_mean": 0.2842,
+              "edge_sharpness_laplacian": 192.09,
+              "temporal_mad_mean": 10.185,
+              "temporal_mad_p95": 23.137,
+              "temporal_mad_max": 41.14,
               "exact_duplicate_frames": 0,
-              "large_jumps_gt25": 29
+              "large_jumps_gt25": 38
             },
             "audio": {
               "sample_rate_hz": 48000,
-              "audio_bitrate_kbps": 319.77,
-              "lufs": -15.9,
-              "lra_lu": 8.2,
-              "true_peak_dbtp": -3.0,
-              "rms_dbfs": -17.749,
+              "audio_bitrate_kbps": 319.7,
+              "lufs": -16.0,
+              "lra_lu": 12.4,
+              "true_peak_dbtp": -3.1,
+              "rms_dbfs": -18.4,
               "clip_pct": 0.0,
-              "stereo_width": 0.339,
-              "stereo_lr_corr": 0.7939,
-              "spectral_centroid_hz": 408.38,
-              "hf_gt4khz_pct": 0.797,
-              "hf_gt8khz_pct": 0.21,
-              "dynamic_range_1s_db": 9.89,
-              "min_5s_rms_dbfs": -24.168
+              "stereo_width": 0.4596,
+              "stereo_lr_corr": 0.6513,
+              "spectral_centroid_hz": 464.8,
+              "hf_gt4khz_pct": 1.4336,
+              "hf_gt8khz_pct": 0.2307,
+              "dynamic_range_1s_db": 14.87,
+              "min_5s_rms_dbfs": -30.84
             },
             "render_craft": {
               "engine": "blender_cycles_gpu",
               "cycles_samples": 32,
               "view_transform": "AgX / AgX - Medium High Contrast",
-              "denoising": "OPENIMAGEDENOISE (GPU); CPU compositor",
-              "audio_loc": 190,
-              "distinct_synth_voices_est": 8,
+              "denoising": "OPENIMAGEDENOISE (GPU)",
+              "audio_loc": 130,
+              "distinct_synth_voices_est": 6,
               "has_convolution_reverb": true
             }
           },
           "trajectory": {
-            "total_events": 271,
-            "turns": 0,
-            "shell_cmds": 41,
-            "failed_cmds": 5,
-            "code_edit_cmds": 14,
-            "scene_edit_cmds": 10,
-            "preview_cmds": 9,
-            "full_render_cmds": 3,
-            "qa_cmds": 6,
-            "contact_sheets": 3,
+            "total_events": 240,
+            "turns": 1,
+            "shell_cmds": 43,
+            "failed_cmds": 2,
+            "code_edit_cmds": 8,
+            "scene_edit_cmds": 6,
+            "preview_cmds": 6,
+            "full_render_cmds": 1,
+            "qa_cmds": 7,
+            "contact_sheets": 5,
             "motion_clips": 0,
-            "view_image_calls": 3,
-            "visual_bursts": 3,
-            "visual_fix_cycles": 3,
-            "post_full_fix_cycles": 1,
-            "subagents": 4,
-            "agent_messages": 14,
+            "view_image_calls": 4,
+            "visual_bursts": 4,
+            "visual_fix_cycles": 2,
+            "post_full_fix_cycles": 0,
+            "subagents": 1,
+            "agent_messages": 13,
             "tmp_staged_concat": true,
-            "bt709_initial_pass": false,
+            "bt709_initial_pass": true,
             "irrelevant_stack_refs_read": 0,
-            "skill_files_read": [
-              "SKILL.md",
-              "references/blender.md",
-              "references/audio.md"
-            ],
-            "view_image_breakdown": {
-              "contact_sheet": 3,
-              "combined_sheet_and_crops": 0,
-              "multi_crop_1to1_sheet": 0,
-              "solo_1to1_crop": 0,
-              "solo_full_frame": 0
-            }
+            "skill_files_read": [],
+            "view_image_breakdown": null,
+            "note": "BT.709 passed on the first clean harness rerender. The agent corrected missing primaries and transfer tags after its first encode. Skill-file counts exclude startup reads of SKILL.md and the Blender and audio references."
           },
           "preset_costs": {
             "astra_official": {
-              "uncached_in_usd": null,
-              "cached_in_usd": null,
-              "out_usd": null,
-              "llm_usd": null,
-              "gpu_usd": 18.8708,
-              "total_usd": null
+              "uncached_in_usd": 0.7858,
+              "cached_in_usd": 1.812,
+              "out_usd": 1.1466,
+              "llm_usd": 3.7444,
+              "gpu_usd": 13.7922,
+              "total_usd": 17.5366
             },
             "flagship": {
-              "uncached_in_usd": null,
-              "cached_in_usd": null,
-              "out_usd": null,
-              "llm_usd": null,
-              "gpu_usd": 18.8708,
-              "total_usd": null
+              "uncached_in_usd": 0.4911,
+              "cached_in_usd": 2.265,
+              "out_usd": 0.43,
+              "llm_usd": 3.1861,
+              "gpu_usd": 13.7922,
+              "total_usd": 16.9784
             },
             "gpt5_class": {
-              "uncached_in_usd": null,
-              "cached_in_usd": null,
-              "out_usd": null,
-              "llm_usd": null,
-              "gpu_usd": 18.8708,
-              "total_usd": null
+              "uncached_in_usd": 0.1228,
+              "cached_in_usd": 0.5663,
+              "out_usd": 0.2866,
+              "llm_usd": 0.9757,
+              "gpu_usd": 13.7922,
+              "total_usd": 14.7679
             },
             "spot_h20": {
-              "uncached_in_usd": null,
-              "cached_in_usd": null,
-              "out_usd": null,
-              "llm_usd": null,
-              "gpu_usd": 13.5869,
-              "total_usd": null
+              "uncached_in_usd": 0.3929,
+              "cached_in_usd": 0.906,
+              "out_usd": 0.5733,
+              "llm_usd": 1.8722,
+              "gpu_usd": 9.9304,
+              "total_usd": 11.8026
             }
           }
         }
       },
       "deltas_pct": {
         "v3_vs_c": {
-          "authored_tokens": -49.92,
-          "pure_code_tokens": -46.12,
-          "loc": -57.95,
-          "src_files": -84.62,
-          "render_s": 64.52,
-          "total_gpu_hours": 111.88,
-          "input_tokens": null,
-          "uncached_in_tokens": null,
-          "output_tokens": null
+          "authored_tokens": -57.52,
+          "pure_code_tokens": -53.65,
+          "loc": -65.5,
+          "src_files": -88.46,
+          "render_s": 22.27,
+          "total_gpu_hours": 54.86,
+          "input_tokens": -78.87,
+          "uncached_in_tokens": -51.96,
+          "output_tokens": -39.27
         },
         "v3_vs_v2": {
-          "authored_tokens": 3.97,
-          "pure_code_tokens": 2.77,
-          "loc": 7.92,
-          "src_files": 100.0,
-          "render_s": 91.28,
-          "total_gpu_hours": 96.49,
-          "input_tokens": null,
-          "uncached_in_tokens": null,
-          "output_tokens": null
+          "authored_tokens": -11.81,
+          "pure_code_tokens": -11.59,
+          "loc": -11.46,
+          "src_files": 50.0,
+          "render_s": 42.16,
+          "total_gpu_hours": 43.61,
+          "input_tokens": -84.69,
+          "uncached_in_tokens": -59.46,
+          "output_tokens": -43.2
         },
         "v2_vs_c": {
           "authored_tokens": -51.83,
@@ -2239,7 +2235,8 @@
           }
         ],
         "strongest_v3_dev": "Orchestration, stereo convolution, industrial design and final orbital composition",
-        "main_remaining_weakness": "Steam obscuration, abrupt cloud release, near-black station approach and physically incomplete docking"
+        "main_remaining_weakness": "Steam obscuration, abrupt cloud release, near-black station approach and physically incomplete docking",
+        "audit_source_note": "The 7-dimension Astra scores and findings reflect the initial V3 run (results-astra5-45s-1080p-v3). The video, frames, objective measurements and usage are from the clean rerun."
       }
     },
     {
@@ -2253,6 +2250,7 @@
       "duration_s": 45.0,
       "frames": 1080,
       "in_paired_n4": false,
+      "rerun_note": "Wandering Earth Elevator V3 ($3.74) and Gummy Bears Merge V3 ($3.61) were cleanly rerun with --timeout 7200 to recover full turn.completed billing (6/6 real $63.88 → $20.74, -67.5%), while their 7-dimension Astra quality audit scores reflect the initial V3 run (results-astra5-45s-1080p-v3).",
       "visual_note": "Both deliver studio-grade translucent SSS bears, 90mm macro ruby/gold pair (`seg 2`), spiraling gather, glossy molten candy vortex, and backlit waving rainbow giant bear (`seg 7–9`). Treatment (`3` files, `-37.3%` tokens) shows slightly clearer gathering syrup trails (`seg 4`) and vivid colored caustic floor reflections under the giant bear (`seg 7, 9`), with longer clean re-render (`2,313s` vs `1,835s`).",
       "compare_sheet_url": "./media/sheets/compare_3way_gummy-bears-merge.jpg",
       "compare_sheet_3way_url": "./media/sheets/compare_3way_gummy-bears-merge.jpg",
@@ -2389,7 +2387,7 @@
             "rerender_jobs_count": 1,
             "agent_jobs": [
               {
-                "job_id": "h20-batch-job-084ba6a281",
+                "job_id": "c2v-render-084ba6a281-normal-20261218-021505",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -2401,7 +2399,7 @@
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-55d79b8c3c",
+                "job_id": "c2v-render-55d79b8c3c-normal-20261218-020841",
                 "gpus": 8,
                 "mode": "py_shard",
                 "status": "done",
@@ -2415,7 +2413,7 @@
             ],
             "rerender_jobs": [
               {
-                "job_id": "h20-batch-job-31edf97432",
+                "job_id": "c2v-render-31edf97432-normal-20261218-024859",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -2580,7 +2578,7 @@
             "rerender_jobs_count": 1,
             "agent_jobs": [
               {
-                "job_id": "h20-batch-job-a5d0d6af65",
+                "job_id": "c2v-render-a5d0d6af65-normal-20261218-034620",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -2588,13 +2586,13 @@
                 "render_s": null,
                 "files": 1080,
                 "gpu_hours": 4.6422,
-                "source": "cluster_reconciled",
-                "note": "Truncated in stdout tail; cluster records confirm Succeeded in 34m49s (2089s)"
+                "source": "cluster_get_reconciled",
+                "note": "Truncated in stdout tail; Cluster get confirms Succeeded in 34m49s (2089s)"
               }
             ],
             "rerender_jobs": [
               {
-                "job_id": "h20-batch-job-18ed75f361",
+                "job_id": "c2v-render-18ed75f361-normal-20261218-043001",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -2714,22 +2712,22 @@
           "arm": "nano-code2video-v3",
           "media_pass": true,
           "rerender_ok": true,
-          "agent_mp4_existed": false,
-          "timed_out_5400s": true,
-          "harness_error": "timeout after 5400s",
+          "agent_mp4_existed": true,
+          "timed_out_5400s": false,
+          "harness_error": null,
           "video_url": "./media/videos/gummy-bears-merge__v3.mp4",
-          "mp4_bytes": 84933545,
-          "mp4_mib": 81.0,
-          "agent_wall_s": 5400.03,
-          "render_s": 1952.11,
+          "mp4_bytes": 101959335,
+          "mp4_mib": 97.24,
+          "agent_wall_s": 2769.98,
+          "render_s": 1850.27,
           "code": {
-            "authored_tokens": 16057,
-            "pure_code_tokens": 21144,
-            "loc": 838,
+            "authored_tokens": 15583,
+            "pure_code_tokens": 19978,
+            "loc": 793,
             "src_files": 3,
             "max_dir_depth": 0,
-            "lines_gt_120": 19,
-            "max_line_len": 599,
+            "lines_gt_120": 25,
+            "max_line_len": 520,
             "file_list": [
               "audio.py",
               "render.sh",
@@ -2737,207 +2735,186 @@
             ]
           },
           "tokens": {
-            "llm_usage_available": false,
-            "timeout_5400s": true,
-            "turns": 0,
-            "input_tokens": null,
-            "cached_input_tokens": null,
-            "uncached_input_tokens": null,
-            "cache_hit_pct": null,
-            "output_tokens": null,
-            "reasoning_output_tokens": null,
-            "total_session_tokens": null,
-            "note": "Agent timed out mid-turn at 5400s before Codex emitted turn.completed; token usage is unreported (not zero) — see total_events and completed_command_executions for activity scale."
+            "llm_usage_available": true,
+            "timeout_5400s": false,
+            "turns": 1,
+            "input_tokens": 4404201,
+            "cached_input_tokens": 4316850,
+            "uncached_input_tokens": 87351,
+            "cache_hit_pct": 98.02,
+            "output_tokens": 29735,
+            "reasoning_output_tokens": 4852,
+            "total_session_tokens": 4433936,
+            "note": "Full turn.completed billing from the clean Blender V3 rerun with --timeout 7200."
           },
           "gpu": {
             "compute_type": "h20_gpu",
             "uses_h20_batch": true,
-            "agent_gpu_hours": 5.0295,
-            "rerender_gpu_hours": 3.6972,
-            "total_gpu_hours": 8.7267,
-            "agent_jobs_count": 2,
+            "agent_gpu_hours": 3.4253,
+            "rerender_gpu_hours": 3.4585,
+            "total_gpu_hours": 6.8838,
+            "agent_jobs_count": 1,
             "rerender_jobs_count": 1,
             "agent_jobs": [
               {
-                "job_id": "h20-batch-job-2506587708",
+                "job_id": "c2v-render-c7356105b4-normal-20261218-183351",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
-                "wall_s": 474.0,
-                "render_s": null,
-                "files": 249,
-                "gpu_hours": 1.0533,
-                "source": "cluster_reconciled",
-                "note": "Targeted 249-frame re-render (f353-601); completed in 7m54s (474s) just before 5400s agent timeout"
-              },
-              {
-                "job_id": "h20-batch-job-690d30f1cc",
-                "gpus": 8,
-                "mode": "blend_anim",
-                "status": "done",
-                "wall_s": 1789.29,
-                "render_s": 1778.06,
+                "wall_s": 1541.39,
+                "render_s": 1529.89,
                 "files": 1080,
-                "gpu_hours": 3.9762,
+                "gpu_hours": 3.4253,
                 "source": "log_batch_done",
                 "note": null
               }
             ],
             "rerender_jobs": [
               {
-                "job_id": "h20-batch-job-fb7b6eabbd",
+                "job_id": "c2v-render-106680c37d-normal-20261218-190706",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
-                "wall_s": 1663.73,
-                "render_s": 1652.05,
+                "wall_s": 1556.34,
+                "render_s": 1544.88,
                 "files": 1080,
-                "gpu_hours": 3.6972,
+                "gpu_hours": 3.4585,
                 "source": "log_batch_done",
                 "note": null
               }
             ],
-            "accounting_notes": null
+            "accounting_notes": "Each completed batch used 8 H20 GPUs. Active hours use the logged batch wall time."
           },
           "objective": {
             "video": {
-              "file_size_mib": 81.0,
-              "video_bitrate_kbps": 14837.58,
+              "file_size_mib": 97.24,
+              "video_bitrate_kbps": 17864.3,
               "width": 1920,
               "height": 1080,
               "fps": 24.0,
               "nb_frames": 1080,
               "bt709_complete": true,
-              "luma_mean": 145.706,
-              "luma_std_global": 79.472,
-              "bright_clip_pct": 0.0437,
-              "any_rgb_clip_pct": 2.8558,
-              "saturation_mean": 0.3649,
-              "edge_sharpness_laplacian": 39.6,
-              "temporal_mad_mean": 4.3665,
-              "temporal_mad_p95": 8.1209,
-              "temporal_mad_max": 93.3535,
+              "luma_mean": 124.76,
+              "luma_std_global": 73.73,
+              "bright_clip_pct": 0.4222,
+              "any_rgb_clip_pct": 0.8513,
+              "saturation_mean": 0.3701,
+              "edge_sharpness_laplacian": 57.58,
+              "temporal_mad_mean": 5.17,
+              "temporal_mad_p95": 9.978,
+              "temporal_mad_max": 79.9,
               "exact_duplicate_frames": 0,
-              "large_jumps_gt25": 4
+              "large_jumps_gt25": 3
             },
             "audio": {
               "sample_rate_hz": 48000,
-              "audio_bitrate_kbps": 255.82,
+              "audio_bitrate_kbps": 255.9,
               "lufs": -16.0,
-              "lra_lu": 4.4,
+              "lra_lu": 4.2,
               "true_peak_dbtp": -4.0,
-              "rms_dbfs": -18.198,
+              "rms_dbfs": -18.18,
               "clip_pct": 0.0,
-              "stereo_width": 0.2152,
-              "stereo_lr_corr": 0.9118,
-              "spectral_centroid_hz": 511.21,
-              "hf_gt4khz_pct": 0.167,
-              "hf_gt8khz_pct": 0.007,
-              "dynamic_range_1s_db": 5.924,
-              "min_5s_rms_dbfs": -21.427
+              "stereo_width": 0.2317,
+              "stereo_lr_corr": 0.8981,
+              "spectral_centroid_hz": 378.9,
+              "hf_gt4khz_pct": 0.1286,
+              "hf_gt8khz_pct": 0.0027,
+              "dynamic_range_1s_db": 5.25,
+              "min_5s_rms_dbfs": -21.3
             },
             "render_craft": {
               "engine": "blender_cycles_gpu",
               "cycles_samples": 64,
               "view_transform": "AgX / AgX - Medium High Contrast",
-              "denoising": "OPENIMAGEDENOISE (GPU); CPU compositor",
-              "audio_loc": 137,
-              "distinct_synth_voices_est": 5,
-              "has_convolution_reverb": false
+              "denoising": "OPENIMAGEDENOISE (GPU)",
+              "audio_loc": 135,
+              "distinct_synth_voices_est": 6,
+              "has_convolution_reverb": true
             }
           },
           "trajectory": {
-            "total_events": 365,
-            "turns": 0,
-            "shell_cmds": 84,
-            "failed_cmds": 2,
-            "code_edit_cmds": 12,
-            "scene_edit_cmds": 9,
-            "preview_cmds": 11,
-            "full_render_cmds": 1,
-            "qa_cmds": 8,
-            "contact_sheets": 3,
+            "total_events": 276,
+            "turns": 1,
+            "shell_cmds": 56,
+            "failed_cmds": 3,
+            "code_edit_cmds": 10,
+            "scene_edit_cmds": 7,
+            "preview_cmds": 5,
+            "full_render_cmds": 2,
+            "qa_cmds": 3,
+            "contact_sheets": 4,
             "motion_clips": 0,
-            "view_image_calls": 2,
-            "visual_bursts": 2,
+            "view_image_calls": 7,
+            "visual_bursts": 6,
             "visual_fix_cycles": 2,
             "post_full_fix_cycles": 0,
             "subagents": 0,
-            "agent_messages": 19,
+            "agent_messages": 15,
             "tmp_staged_concat": false,
-            "bt709_initial_pass": false,
+            "bt709_initial_pass": true,
             "irrelevant_stack_refs_read": 0,
-            "skill_files_read": [
-              "SKILL.md",
-              "references/blender.md",
-              "references/audio.md"
-            ],
-            "view_image_breakdown": {
-              "contact_sheet": 2,
-              "combined_sheet_and_crops": 0,
-              "multi_crop_1to1_sheet": 0,
-              "solo_1to1_crop": 0,
-              "solo_full_frame": 0
-            }
+            "skill_files_read": [],
+            "view_image_breakdown": null,
+            "note": "BT.709 passed on the first clean harness rerender. The agent corrected missing primaries and transfer tags after its first encode. Skill-file counts exclude startup reads of SKILL.md and the Blender and audio references."
           },
           "preset_costs": {
             "astra_official": {
-              "uncached_in_usd": null,
-              "cached_in_usd": null,
-              "out_usd": null,
-              "llm_usd": null,
-              "gpu_usd": 21.8167,
-              "total_usd": null
+              "uncached_in_usd": 0.6988,
+              "cached_in_usd": 1.7267,
+              "out_usd": 1.1894,
+              "llm_usd": 3.6149,
+              "gpu_usd": 17.2095,
+              "total_usd": 20.8244
             },
             "flagship": {
-              "uncached_in_usd": null,
-              "cached_in_usd": null,
-              "out_usd": null,
-              "llm_usd": null,
-              "gpu_usd": 21.8167,
-              "total_usd": null
+              "uncached_in_usd": 0.4368,
+              "cached_in_usd": 2.1584,
+              "out_usd": 0.446,
+              "llm_usd": 3.0412,
+              "gpu_usd": 17.2095,
+              "total_usd": 20.2507
             },
             "gpt5_class": {
-              "uncached_in_usd": null,
-              "cached_in_usd": null,
-              "out_usd": null,
-              "llm_usd": null,
-              "gpu_usd": 21.8167,
-              "total_usd": null
+              "uncached_in_usd": 0.1092,
+              "cached_in_usd": 0.5396,
+              "out_usd": 0.2974,
+              "llm_usd": 0.9461,
+              "gpu_usd": 17.2095,
+              "total_usd": 18.1556
             },
             "spot_h20": {
-              "uncached_in_usd": null,
-              "cached_in_usd": null,
-              "out_usd": null,
-              "llm_usd": null,
-              "gpu_usd": 15.7081,
-              "total_usd": null
+              "uncached_in_usd": 0.3494,
+              "cached_in_usd": 0.8634,
+              "out_usd": 0.5947,
+              "llm_usd": 1.8075,
+              "gpu_usd": 12.3908,
+              "total_usd": 14.1983
             }
           }
         }
       },
       "deltas_pct": {
         "v3_vs_c": {
-          "authored_tokens": -33.62,
-          "pure_code_tokens": -29.06,
-          "loc": -35.83,
+          "authored_tokens": -35.58,
+          "pure_code_tokens": -32.97,
+          "loc": -39.28,
           "src_files": -86.96,
-          "render_s": 6.37,
-          "total_gpu_hours": 61.88,
-          "input_tokens": null,
-          "uncached_in_tokens": null,
-          "output_tokens": null
+          "render_s": 0.82,
+          "total_gpu_hours": 27.7,
+          "input_tokens": -76.71,
+          "uncached_in_tokens": -48.4,
+          "output_tokens": -39.27
         },
         "v3_vs_v2": {
-          "authored_tokens": 5.82,
-          "pure_code_tokens": 3.41,
-          "loc": 4.88,
+          "authored_tokens": 2.7,
+          "pure_code_tokens": -2.29,
+          "loc": -0.75,
           "src_files": 0.0,
-          "render_s": -15.6,
-          "total_gpu_hours": -4.88,
-          "input_tokens": null,
-          "uncached_in_tokens": null,
-          "output_tokens": null
+          "render_s": -20.0,
+          "total_gpu_hours": -24.96,
+          "input_tokens": -82.69,
+          "uncached_in_tokens": -57.25,
+          "output_tokens": -36.58
         },
         "v2_vs_c": {
           "authored_tokens": -37.27,
@@ -3279,7 +3256,8 @@
           }
         ],
         "strongest_v3_dev": "More coherent gathering, better vortex layering and stronger full-body hero framing",
-        "main_remaining_weakness": "Forehead deformation, volume inflation, crowd intersections and reduced dynamic contrast"
+        "main_remaining_weakness": "Forehead deformation, volume inflation, crowd intersections and reduced dynamic contrast",
+        "audit_source_note": "The 7-dimension Astra scores and findings reflect the initial V3 run (results-astra5-45s-1080p-v3). The video, frames, objective measurements and usage are from the clean rerun."
       }
     },
     {
@@ -3293,6 +3271,7 @@
       "duration_s": 45.0,
       "frames": 1080,
       "in_paired_n4": true,
+      "rerun_note": null,
       "visual_note": "Both stage the rain-wet cobbled lane with clock tower, cat, bicycle, bottle shop, café awning, neon coffee sign, street lamp, and puddle reflections. Treatment (`3` files, `-48.9%` tokens) clearly depicts the 3rd-floor window figure flipping the switch with a crisp curved warm-white ellipsoidal mist shell in `seg 1` and deeper mirror-sharp clock-tower puddle reflections (`seg 2–3`).",
       "compare_sheet_url": "./media/sheets/compare_3way_slow-light-threejs.jpg",
       "compare_sheet_3way_url": "./media/sheets/compare_3way_slow-light-threejs.jpg",
@@ -4220,6 +4199,7 @@
       "duration_s": 45.0,
       "frames": 1080,
       "in_paired_n4": true,
+      "rerun_note": null,
       "visual_note": "Both faithfully render all Nakaya growth stages (hexagonal prism → basal plate → 6 arms → stellar dendrites → sectored tips → dusk pine valley → dark wool mitten with unique companion flakes). Treatment (`4` files, `-45.6%` tokens) uses a dedicated `ice.glsl` shader with crisp specular glints (`seg 3, 9`) and adds glowing alpine valley cabins (`seg 7–8`).",
       "compare_sheet_url": "./media/sheets/compare_3way_life-of-a-snowflake.jpg",
       "compare_sheet_3way_url": "./media/sheets/compare_3way_life-of-a-snowflake.jpg",
@@ -5157,6 +5137,7 @@
       "duration_s": 45.0,
       "frames": 1080,
       "in_paired_n4": true,
+      "rerun_note": null,
       "visual_note": "Both deliver cohesive hand-inked gouache theatrical anime framing across all 9 shots (moonlit belfry, otter/teacup nest, expressive portrait, bell swing, sunrise rail, sunken golden town with spiraling fish, brushed paper title). Treatment (`3` files incl. `79L` `film.c`, `-35.7%` tokens) notably improves Shot 6 (`seg 6 @ 27.5s`): showing a dramatic vertical stairwell light-column burst (`luma 164.5, std 53.3`) instead of Control's near-white flash peak (`luma 238.2, std 10.8`).",
       "compare_sheet_url": "./media/sheets/compare_3way_tide-bell-2d.jpg",
       "compare_sheet_3way_url": "./media/sheets/compare_3way_tide-bell-2d.jpg",
@@ -6066,6 +6047,7 @@
       "duration_s": 105.0,
       "frames": 2520,
       "in_paired_n4": true,
+      "rerun_note": null,
       "visual_note": "Both honor `105.0s / 2,520f`, `F-WTSS 001` livery, 4-engine takeoff reheat, `MACH 2.05 / 127°C` cockpit gauges, dry Mach 2.05 supercruise & totality (**afterburners OFF**), iconic belly+delta+corona hero shot (`seg 6`), rooftop quartz ports (`seg 7`), Third Contact gold (`seg 8`), and serene retreat (`seg 9`). Control (`27` files) has richer Canary mountain backdrop (`seg 1`) and riveted backlit cockpit annunciators (`seg 4`); Treatment (`3` files, `-42.8%` tokens) retains all 9 narrative/optical beats cleanly at `-88.9%` file count and `-18.6%` agent wall.",
       "compare_sheet_url": "./media/sheets/compare_3way_concorde-chasing-sun.jpg",
       "compare_sheet_3way_url": "./media/sheets/compare_3way_concorde-chasing-sun.jpg",
@@ -6206,7 +6188,7 @@
             "rerender_jobs_count": 4,
             "agent_jobs": [
               {
-                "job_id": "h20-batch-job-n0-2a44ab7edd",
+                "job_id": "c2v-render-n0-2a44ab7edd-normal-20261218-032027",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -6218,7 +6200,7 @@
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n0-41e0f27cd3",
+                "job_id": "c2v-render-n0-41e0f27cd3-normal-20261218-030516",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -6230,7 +6212,7 @@
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n0-504ac8a2f7",
+                "job_id": "c2v-render-n0-504ac8a2f7-normal-20261218-024839",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -6242,7 +6224,7 @@
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n0-535af107df",
+                "job_id": "c2v-render-n0-535af107df-normal-20261218-031546",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -6250,11 +6232,11 @@
                 "render_s": null,
                 "files": null,
                 "gpu_hours": 0.1178,
-                "source": "cluster_reconciled",
+                "source": "cluster_get_reconciled",
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n0-66ccffafb7",
+                "job_id": "c2v-render-n0-66ccffafb7-normal-20261218-030048",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -6262,11 +6244,11 @@
                 "render_s": null,
                 "files": null,
                 "gpu_hours": 0.4711,
-                "source": "cluster_reconciled",
+                "source": "cluster_get_reconciled",
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n0-6c17ebafc9",
+                "job_id": "c2v-render-n0-6c17ebafc9-normal-20261218-030909",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -6278,7 +6260,7 @@
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n0-86d8646778",
+                "job_id": "c2v-render-n0-86d8646778-normal-20261218-024616",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "failed",
@@ -6286,11 +6268,11 @@
                 "render_s": null,
                 "files": null,
                 "gpu_hours": 0.0822,
-                "source": "cluster_reconciled",
+                "source": "cluster_get_reconciled",
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n0-bb4caf290f",
+                "job_id": "c2v-render-n0-bb4caf290f-normal-20261218-030228",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -6298,11 +6280,11 @@
                 "render_s": null,
                 "files": null,
                 "gpu_hours": 0.4689,
-                "source": "cluster_reconciled",
+                "source": "cluster_get_reconciled",
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n0-be653e6f30",
+                "job_id": "c2v-render-n0-be653e6f30-normal-20261218-032644",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -6314,7 +6296,7 @@
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n1-0e75b00a19",
+                "job_id": "c2v-render-n1-0e75b00a19-normal-20261218-032644",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -6322,11 +6304,11 @@
                 "render_s": null,
                 "files": null,
                 "gpu_hours": 0.48,
-                "source": "cluster_reconciled",
+                "source": "cluster_get_reconciled",
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n1-48b9f0f6bc",
+                "job_id": "c2v-render-n1-48b9f0f6bc-normal-20261218-030518",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -6338,7 +6320,7 @@
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n1-8bdae7bd90",
+                "job_id": "c2v-render-n1-8bdae7bd90-normal-20261218-030228",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -6346,11 +6328,11 @@
                 "render_s": null,
                 "files": null,
                 "gpu_hours": 0.4844,
-                "source": "cluster_reconciled",
+                "source": "cluster_get_reconciled",
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n1-abb69de8fc",
+                "job_id": "c2v-render-n1-abb69de8fc-normal-20261218-032027",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -6362,7 +6344,7 @@
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n1-b6cb992c51",
+                "job_id": "c2v-render-n1-b6cb992c51-normal-20261218-031546",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -6370,11 +6352,11 @@
                 "render_s": null,
                 "files": null,
                 "gpu_hours": 0.1111,
-                "source": "cluster_reconciled",
+                "source": "cluster_get_reconciled",
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n1-be12aa21fe",
+                "job_id": "c2v-render-n1-be12aa21fe-normal-20261218-024615",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "failed",
@@ -6382,11 +6364,11 @@
                 "render_s": null,
                 "files": null,
                 "gpu_hours": 0.0867,
-                "source": "cluster_reconciled",
+                "source": "cluster_get_reconciled",
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n1-e34d73dab6",
+                "job_id": "c2v-render-n1-e34d73dab6-normal-20261218-030047",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -6394,11 +6376,11 @@
                 "render_s": null,
                 "files": null,
                 "gpu_hours": 0.4778,
-                "source": "cluster_reconciled",
+                "source": "cluster_get_reconciled",
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n1-fafa188dbe",
+                "job_id": "c2v-render-n1-fafa188dbe-normal-20261218-024838",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -6410,7 +6392,7 @@
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n1-feaf00a3fd",
+                "job_id": "c2v-render-n1-feaf00a3fd-normal-20261218-030922",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -6422,7 +6404,7 @@
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n2-1d2028647b",
+                "job_id": "c2v-render-n2-1d2028647b-normal-20261218-032644",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -6434,7 +6416,7 @@
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n2-1fb78cf4dd",
+                "job_id": "c2v-render-n2-1fb78cf4dd-normal-20261218-031544",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -6442,11 +6424,11 @@
                 "render_s": null,
                 "files": null,
                 "gpu_hours": 0.1156,
-                "source": "cluster_reconciled",
+                "source": "cluster_get_reconciled",
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n2-5c4c3bd34c",
+                "job_id": "c2v-render-n2-5c4c3bd34c-normal-20261218-030518",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -6458,7 +6440,7 @@
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n2-8363ea4951",
+                "job_id": "c2v-render-n2-8363ea4951-normal-20261218-024837",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -6470,7 +6452,7 @@
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n2-8b37d894d5",
+                "job_id": "c2v-render-n2-8b37d894d5-normal-20261218-030924",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -6482,7 +6464,7 @@
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n2-90c896ec06",
+                "job_id": "c2v-render-n2-90c896ec06-normal-20261218-030228",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -6490,11 +6472,11 @@
                 "render_s": null,
                 "files": null,
                 "gpu_hours": 0.42,
-                "source": "cluster_reconciled",
+                "source": "cluster_get_reconciled",
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n2-e4158e4d1f",
+                "job_id": "c2v-render-n2-e4158e4d1f-normal-20261218-030049",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -6502,11 +6484,11 @@
                 "render_s": null,
                 "files": null,
                 "gpu_hours": 0.4156,
-                "source": "cluster_reconciled",
+                "source": "cluster_get_reconciled",
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n2-ec0701c7ea",
+                "job_id": "c2v-render-n2-ec0701c7ea-normal-20261218-032028",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -6518,7 +6500,7 @@
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n2-f7a1ce808f",
+                "job_id": "c2v-render-n2-f7a1ce808f-normal-20261218-024616",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "failed",
@@ -6526,11 +6508,11 @@
                 "render_s": null,
                 "files": null,
                 "gpu_hours": 0.0844,
-                "source": "cluster_reconciled",
+                "source": "cluster_get_reconciled",
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n3-0db4aad2ca",
+                "job_id": "c2v-render-n3-0db4aad2ca-normal-20261218-030229",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -6538,11 +6520,11 @@
                 "render_s": null,
                 "files": null,
                 "gpu_hours": 0.4489,
-                "source": "cluster_reconciled",
+                "source": "cluster_get_reconciled",
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n3-1846827488",
+                "job_id": "c2v-render-n3-1846827488-normal-20261218-031546",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -6550,11 +6532,11 @@
                 "render_s": null,
                 "files": null,
                 "gpu_hours": 0.1133,
-                "source": "cluster_reconciled",
+                "source": "cluster_get_reconciled",
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n3-35f2447c87",
+                "job_id": "c2v-render-n3-35f2447c87-normal-20261218-032026",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -6566,7 +6548,7 @@
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n3-46bce5959c",
+                "job_id": "c2v-render-n3-46bce5959c-normal-20261218-032642",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -6578,7 +6560,7 @@
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n3-4de91395e0",
+                "job_id": "c2v-render-n3-4de91395e0-normal-20261218-030909",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -6590,7 +6572,7 @@
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n3-6c8b5aade8",
+                "job_id": "c2v-render-n3-6c8b5aade8-normal-20261218-030048",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -6598,11 +6580,11 @@
                 "render_s": null,
                 "files": null,
                 "gpu_hours": 0.4467,
-                "source": "cluster_reconciled",
+                "source": "cluster_get_reconciled",
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n3-a36efdd6f5",
+                "job_id": "c2v-render-n3-a36efdd6f5-normal-20261218-024613",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "failed",
@@ -6610,11 +6592,11 @@
                 "render_s": null,
                 "files": null,
                 "gpu_hours": 0.0867,
-                "source": "cluster_reconciled",
+                "source": "cluster_get_reconciled",
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n3-db892e0ec1",
+                "job_id": "c2v-render-n3-db892e0ec1-normal-20261218-030518",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -6626,7 +6608,7 @@
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n3-eae7c54f05",
+                "job_id": "c2v-render-n3-eae7c54f05-normal-20261218-024838",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -6640,7 +6622,7 @@
             ],
             "rerender_jobs": [
               {
-                "job_id": "h20-batch-job-n0-3e857e61e9",
+                "job_id": "c2v-render-n0-3e857e61e9-normal-20261218-035135",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -6652,7 +6634,7 @@
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n1-4c07a6e6bf",
+                "job_id": "c2v-render-n1-4c07a6e6bf-normal-20261218-035135",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -6664,7 +6646,7 @@
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n2-123b89cafa",
+                "job_id": "c2v-render-n2-123b89cafa-normal-20261218-035134",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -6676,7 +6658,7 @@
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n3-fdb063ef09",
+                "job_id": "c2v-render-n3-fdb063ef09-normal-20261218-035135",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -6841,7 +6823,7 @@
             "rerender_jobs_count": 4,
             "agent_jobs": [
               {
-                "job_id": "h20-batch-job-n0-9878f48acb",
+                "job_id": "c2v-render-n0-9878f48acb-normal-20261218-030125",
                 "gpus": 8,
                 "mode": "py_shard",
                 "status": "done",
@@ -6853,7 +6835,7 @@
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n0-c85ca64fc7",
+                "job_id": "c2v-render-n0-c85ca64fc7-normal-20261218-031339",
                 "gpus": 8,
                 "mode": "py_shard",
                 "status": "done",
@@ -6861,11 +6843,11 @@
                 "render_s": null,
                 "files": 632,
                 "gpu_hours": 1.0089,
-                "source": "cluster_reconciled",
-                "note": "Truncated in stdout tail; cluster records confirm Succeeded in 7m34s (454s)"
+                "source": "cluster_get_reconciled",
+                "note": "Truncated in stdout tail; Cluster get confirms Succeeded in 7m34s (454s)"
               },
               {
-                "job_id": "h20-batch-job-n1-8a32696042",
+                "job_id": "c2v-render-n1-8a32696042-normal-20261218-030123",
                 "gpus": 8,
                 "mode": "py_shard",
                 "status": "done",
@@ -6877,7 +6859,7 @@
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n1-d6ae34802c",
+                "job_id": "c2v-render-n1-d6ae34802c-normal-20261218-031339",
                 "gpus": 8,
                 "mode": "py_shard",
                 "status": "done",
@@ -6889,7 +6871,7 @@
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n2-00762e0e50",
+                "job_id": "c2v-render-n2-00762e0e50-normal-20261218-030122",
                 "gpus": 8,
                 "mode": "py_shard",
                 "status": "done",
@@ -6901,7 +6883,7 @@
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n2-f15fda2c71",
+                "job_id": "c2v-render-n2-f15fda2c71-normal-20261218-031340",
                 "gpus": 8,
                 "mode": "py_shard",
                 "status": "done",
@@ -6913,7 +6895,7 @@
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n3-05ea616acb",
+                "job_id": "c2v-render-n3-05ea616acb-normal-20261218-030123",
                 "gpus": 8,
                 "mode": "py_shard",
                 "status": "done",
@@ -6925,7 +6907,7 @@
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n3-0b6aa329ca",
+                "job_id": "c2v-render-n3-0b6aa329ca-normal-20261218-031340",
                 "gpus": 8,
                 "mode": "py_shard",
                 "status": "done",
@@ -6939,7 +6921,7 @@
             ],
             "rerender_jobs": [
               {
-                "job_id": "h20-batch-job-n0-6d49df3ce7",
+                "job_id": "c2v-render-n0-6d49df3ce7-normal-20261218-032911",
                 "gpus": 8,
                 "mode": "py_shard",
                 "status": "done",
@@ -6951,7 +6933,7 @@
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n1-9cd15cab4f",
+                "job_id": "c2v-render-n1-9cd15cab4f-normal-20261218-032912",
                 "gpus": 8,
                 "mode": "py_shard",
                 "status": "done",
@@ -6963,7 +6945,7 @@
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n2-c0437de0e7",
+                "job_id": "c2v-render-n2-c0437de0e7-normal-20261218-032911",
                 "gpus": 8,
                 "mode": "py_shard",
                 "status": "done",
@@ -6975,7 +6957,7 @@
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n3-da24f41612",
+                "job_id": "c2v-render-n3-da24f41612-normal-20261218-032912",
                 "gpus": 8,
                 "mode": "py_shard",
                 "status": "done",
@@ -7141,7 +7123,7 @@
             "rerender_jobs_count": 4,
             "agent_jobs": [
               {
-                "job_id": "h20-batch-job-n0-d46a596e82",
+                "job_id": "c2v-render-n0-d46a596e82-normal-20261218-133638",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -7153,7 +7135,7 @@
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n1-789b0c1df5",
+                "job_id": "c2v-render-n1-789b0c1df5-normal-20261218-133638",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -7165,7 +7147,7 @@
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n2-102d886b3a",
+                "job_id": "c2v-render-n2-102d886b3a-normal-20261218-133638",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -7177,7 +7159,7 @@
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n3-8079096cd1",
+                "job_id": "c2v-render-n3-8079096cd1-normal-20261218-133638",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -7191,7 +7173,7 @@
             ],
             "rerender_jobs": [
               {
-                "job_id": "h20-batch-job-n0-961892c4ff",
+                "job_id": "c2v-render-n0-961892c4ff-normal-20261218-141738",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -7203,7 +7185,7 @@
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n1-fc095847e7",
+                "job_id": "c2v-render-n1-fc095847e7-normal-20261218-141735",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -7215,7 +7197,7 @@
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n2-fc7fd57f10",
+                "job_id": "c2v-render-n2-fc7fd57f10-normal-20261218-141737",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",
@@ -7227,7 +7209,7 @@
                 "note": null
               },
               {
-                "job_id": "h20-batch-job-n3-5c451e33a8",
+                "job_id": "c2v-render-n3-5c451e33a8-normal-20261218-141737",
                 "gpus": 8,
                 "mode": "blend_anim",
                 "status": "done",

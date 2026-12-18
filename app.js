@@ -3,23 +3,36 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const html = (selector, content) => { $(selector).innerHTML = content; };
-const esc = value => String(value ?? 'N/A').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+const esc = value => String(value ?? 'N/A').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+function mediaUrl(url) {
+  if (typeof url !== 'string' || /[\s\\<>"']/.test(url)) return '';
+  if (/^https:\/\/huggingface\.co\//i.test(url)) return url;
+  return url.startsWith('./media/') && !/(\.\.|%)/.test(url) ? url : '';
+}
+function setMedia(el,url,attribute = 'src') {
+  const safe = mediaUrl(url);
+  if (safe) el.setAttribute(attribute,safe);
+  else el.removeAttribute(attribute);
+}
 const rich = value => esc(value).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 
 const valid = Number.isFinite;
-const num = n => valid(n) ? n.toLocaleString('en-US') : 'N/A';
-const fixed = (n, digits = 2) => valid(n) ? n.toFixed(digits) : 'N/A';
-const compact = n => fixed(n / 1000, 1) + 'k';
+const rounded = (n,digits = 2) => {
+  if (!valid(n)) return null;
+  const scale = 10 ** digits;
+  return Math.sign(n) * Math.round((Math.abs(n) + 1e-12) * scale) / scale || 0;
+};
+const num = n => valid(n) ? rounded(n,3).toLocaleString('en-US') : 'N/A';
+const fixed = (n, digits = 2) => valid(n) ? rounded(n,digits).toFixed(digits) : 'N/A';
+const compact = n => valid(n) ? fixed(n / 1000, 1) + 'k' : 'N/A';
 const score = n => fixed(n, 4).replace(/(\.\d\d\d?)0$/, '$1').replace(/(\.\d\d)0$/, '$1');
-const sign = n => n > 0 ? '+' : n < 0 ? '−' : '';
-const signed = (n, digits = 2) => valid(n) ? sign(n) + fixed(Math.abs(n), digits) : 'N/A';
+const sign = (n,digits = 4) => rounded(n,digits) > 0 ? '+' : rounded(n,digits) < 0 ? '−' : '';
+const signed = (n, digits = 2) => valid(n) ? sign(n,digits) + fixed(Math.abs(n), digits) : 'N/A';
 const change = (a,b) => valid(a) && valid(b) && a > 0 ? (b - a) * 100 / a : null;
 const pct = (n, digits = 1) => valid(n) ? signed(n,digits) + '%' : 'N/A';
-const tone = n => n > 0 ? 'good' : n < 0 ? 'bad' : 'neutral';
+const tone = (n,digits = 2) => rounded(n,digits) > 0 ? 'good' : rounded(n,digits) < 0 ? 'bad' : 'neutral';
 const chip = (label, cls = '') => `<span class="chip ${cls}">${label}</span>`;
-const timeoutNote = 'The 5,400s agent timeout occurred before turn.completed. LLM usage is unavailable. V3 clean harness rerenders passed 6/6.';
-const missing = (text = 'N/A (5400s)') => `<span class="na" title="${timeoutNote}">${text}</span>`;
-const timeoutTag = () => missing('5400s timeout · clean rerender');
+const missing = (timeout = false) => `<span class="na" title="LLM usage unavailable">${timeout ? 'N/A (5400s timeout)' : 'N/A'}</span>`;
 const names = ['Control','V2','V3'], codes = ['C','V2','V3'], classes = ['c','v2','v3'];
 const arm = i => `<b class="arm ${classes[i]}">${codes[i]}</b>`;
 const trio = values => values.map((value,i) => `<span class="${classes[i]}">${arm(i)}${value}</span>`).join('');
@@ -31,11 +44,14 @@ const frameKeys = ['noskill_url','nanoskill_url','v3_url'];
 const featuredFrames = [3,5,4,3,0,3];
 const pad = n => String(n).padStart(2, '0');
 function timecode(seconds) {
+  if (!valid(seconds)) return '––:––.–';
   const ticks = Math.round(seconds * 10);
   return pad(Math.floor(ticks / 600)) + ':' + pad(Math.floor(ticks / 10) % 60) + '.' + ticks % 10;
 }
 
 const paths = {
+  search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0M16 16l5 5',
+  external:'M6 18L18 6M7 6h11v11',
   trio:'M2 5h5v14H2zM9.5 5h5v14h-5zM17 5h5v14h-5z',
   settings:'M3 6h5m4 0h9M3 12h10m4 0h4M3 18h3m4 0h11M8 4h4v4H8zM13 10h4v4h-4zM6 16h4v4H6z',
   check:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M7.5 12l3 3 6-6',
@@ -67,6 +83,7 @@ function mark(selector, key, value) {
 }
 
 let data, tasks, aggregate, ids, active, pricing, rates, preset, feature, axis = 'cost';
+let team, workspace, teamCases, featuredPair, ymPlayer, stagePlayer;
 let currency = 'USD', scope = 'all';
 const factor = () => currency === 'USD' ? 1 : pricing.fx_usd_to_cny;
 const symbol = () => currency === 'USD' ? '$' : '¥';
@@ -79,9 +96,15 @@ const rateFields = [
 ];
 const arms = t => ids.map(id => t.arms[id]);
 
-let billing = 'paired', frontier = 0, rubric = 0;
-const totals = paired => ids.map(id => (paired ? aggregate.paired_n4 : aggregate)[id]);
-const inScope = () => tasks.filter(t => billing === 'all' || t.in_paired_n4);
+let billing, billedTasks, billedCount, subset, frontier = 0, rubric = 0;
+const totals = paired => ids.map(id => (paired && aggregate.paired_n4 ? aggregate.paired_n4 : aggregate)[id]);
+const inScope = () => billing === 'all' ? tasks : subset;
+const complete = () => billedCount === tasks.length;
+const coverage = () => `${billedCount}/${tasks.length}`;
+const costLabel = () => scope === 'api' ? 'LLM API' : 'Blended';
+const subsetLabel = () => `n=${subset.length} ${complete() ? 'Initial-Run Subset' : 'Paired (Complete Billing)'}`;
+const allLabel = () => `All ${tasks.length} Tasks`;
+const billingLabel = () => `${coverage()} ${complete() ? 'Complete Billing' : 'Billed'}`;
 const scopeName = () => $('#gpu').selectedOptions[0].text;
 const engines = {blender:['Blender H20','#b197fa'],threejs:['Three.js','#56b4e9'],python2d:['Python 2D','#f5a524']};
 
@@ -104,7 +127,7 @@ function comparison(selector, onChange) {
 function setFeature(index) {
   feature = (index + tasks.length) % tasks.length;
   const t = tasks[feature], k = t.keyframes[featuredFrames[feature]];
-  $('#featured').src = k.v3_url;
+  setMedia($('#featured'),k.v3_url);
   $('#featured').alt = t.title + ' · V3 · ' + k.beat_label;
   html('#feature-label',`${arm(2)} ${esc(t.short_title)} <span>${timecode(k.t_sec)}</span>`);
 }
@@ -118,16 +141,20 @@ function costs(run) {
   const uncached = known ? tk.uncached_input_tokens * rates.uncached_in_per_m / 1e6 : null;
   const cached = known ? tk.cached_input_tokens * rates.cached_in_per_m / 1e6 : null;
   const output = known ? tk.output_tokens * rates.out_per_m / 1e6 : null;
-  const llm = known ? uncached + cached + output : null;
+  // Presets use the published sum of billed charges. Custom rates use raw token counts.
+  const charge = run.preset_costs?.[preset]?.llm_usd;
+  const llm = !known ? null : valid(charge) ? charge : uncached + cached + output;
   const hours = scope === 'all' ? gpu.total_gpu_hours : scope === 'clean' ? gpu.rerender_gpu_hours : 0;
-  const compute = hours * rates.h20_gpu_per_hr;
-  const rerender = scope === 'api' ? 0 : gpu.rerender_gpu_hours * rates.h20_gpu_per_hr;
-  const agent = scope === 'all' ? gpu.agent_gpu_hours * rates.h20_gpu_per_hr : 0;
-  return {uncached,cached,output,llm,compute,agent,rerender,total:known ? llm + compute : null};
+  const gpuCost = h => valid(h) ? h * rates.h20_gpu_per_hr : null;
+  const compute = gpuCost(hours);
+  const rerender = scope === 'api' ? 0 : gpuCost(gpu.rerender_gpu_hours);
+  const agent = scope === 'all' ? gpuCost(gpu.agent_gpu_hours) : 0;
+  return {uncached,cached,output,llm,compute,agent,rerender,total:known && valid(compute) ? llm + compute : null};
 }
 function selectPreset(id) {
   preset = id;
   rates = {...pricing.presets.find(p => p.id === id)};
+  if (!billedTasks) initBilling();
   renderRates();
   refreshCosts();
 }
@@ -141,7 +168,7 @@ function renderRates() {
   });
 }
 function initPricing() {
-  html('#presets', pricing.presets.map(p => `<button data-preset="${p.id}" title="${esc(p.subtitle)}">${esc(p.label)}</button>`).join('') +
+  html('#presets', pricing.presets.map(p => `<button data-preset="${esc(p.id)}" title="${esc(p.subtitle)}">${esc(p.label)}</button>`).join('') +
     '<span class="chip" id="custom" hidden>Custom</span>');
   $$('#presets button').forEach(b => b.onclick = () => selectPreset(b.dataset.preset));
   $('#fx').textContent = 'USD ↔ CNY @ ' + pricing.fx_usd_to_cny;
@@ -190,13 +217,51 @@ function initPricing() {
 }
 
 
+function initBilling() {
+  billedTasks = tasks.filter(t => arms(t).every(a => valid(costs(a).llm)));
+  billedCount = billedTasks.length;
+  billing = complete() ? 'all' : 'paired';
+  subset = complete() ? tasks.filter(t => aggregate.paired_n4?.tasks?.includes(t.id) ?? t.in_paired_n4) : billedTasks;
+  $('#billing').hidden = complete() && !aggregate.paired_n4;
+  $('#billing [data-billing="all"]').textContent = `${allLabel()} (${billingLabel()})`;
+  $('#billing [data-billing="paired"]').textContent = subsetLabel();
+  if (complete() && aggregate.paired_n4) {
+    $('#billing [data-billing="paired"]').title = subset.map(t => t.short_title+' · '+t.category).join('\n');
+  }
+  choices('#billing','billing',billing,value => { billing = value; refreshCosts(); });
+  $('#billing-note').textContent = data.meta.rerun_note || `${coverage()} tasks have complete LLM billing across all arms.`;
+  if (data.meta.rerun_note) {
+    html('#quality-rerun-note',icon('info')+' '+esc(data.meta.rerun_note));
+    $('#quality-rerun-note').hidden = false;
+  }
+}
+
+// Partial exports can contain a different set of billed tasks than the optional subset.
+function billingTotals(paired) {
+  const saved = aggregate.paired_n4?.tasks;
+  if (!paired || complete() || (saved?.length === billedCount && billedTasks.every(t => saved.includes(t.id)))) {
+    return totals(paired);
+  }
+  return ids.map(id => {
+    const runs = billedTasks.map(t => t.arms[id]);
+    const sum = (group,key) => runs.length && runs.every(a => valid(a[group][key])) ?
+      runs.reduce((n,a) => n + a[group][key],0) : null;
+    const input = sum('tokens','input_tokens'), cached = sum('tokens','cached_input_tokens');
+    return {input_tokens:input,cached_input_tokens:cached,cache_hit_pct:input ? 100*cached/input : null,
+      uncached_input_tokens:sum('tokens','uncached_input_tokens'),output_tokens:sum('tokens','output_tokens'),
+      authored_tokens:sum('code','authored_tokens'),total_gpu_hours:sum('gpu','total_gpu_hours'),
+      agent_gpu_hours:sum('gpu','agent_gpu_hours'),rerender_gpu_hours:sum('gpu','rerender_gpu_hours')};
+  });
+}
+
 function overview() {
-  const six = totals(false), four = totals(true);
-  const api = four.map(costs), gpu = six.map(costs);
+  const six = totals(false), selected = billingTotals(billing === 'paired');
+  const api = selected.map(costs), gpu = six.map(costs);
+  const sample = 'n='+inScope().length, full = 'n='+tasks.length;
   const detail = (label,values) => `<span>${label} <b>${values.join(' / ')}</b></span>`;
   const deltas = (values, quality = false) => [0,1].map(i => {
     const delta = quality ? values[2]-values[i] : change(values[i],values[2]);
-    return chip(`V3 vs ${codes[i]} <b>${quality ? signed(delta) : pct(delta)}</b>`,tone(quality ? delta : -delta));
+    return chip(`V3 vs ${codes[i]} <b>${quality ? signed(delta) : pct(delta)}</b>`,tone(quality ? delta : -delta,quality ? 2 : 1));
   }).join('');
   function metric(name,glyph,sample,values,sub,lines) {
     return `<article class="panel metric">
@@ -208,18 +273,19 @@ function overview() {
   const passed = six.reduce((n,a) => n + a.media_pass,0);
   const runs = six.reduce((n,a) => n + a.runs,0);
   html('#kpis',
-    metric('Media Pass & Delivery','check',`${passed} / ${runs} PASS`,six.map(a => a.media_pass + '/' + a.runs),
-      `<strong>Agent direct</strong> ${six.map(a => a.agent_completed + '/' + a.runs).join(' · ')}`,
-      [`<span class="warn">${six[2].timed_out_runs}× 5400s timeout</span>`,`V3 clean rerender ${six[2].rerender_ok}/${six[2].runs}`]) +
-    metric('Authored Code Tokens','code','n=6',six.map(a => compact(a.authored_tokens)),deltas(six.map(a => a.authored_tokens)),
-      [detail('Files',six.map(a => a.src_files)),detail('Pure code',six.map(a => compact(a.pure_code_tokens)))]) +
-    metric('Paired LLM Input','api','n=4',four.map(a => fixed(a.input_tokens/1e6,1)+'M'),deltas(four.map(a => a.input_tokens)),
-      ['4 complete runs (L/S/B/D)',detail('Output',four.map(a => fixed(a.output_tokens/1000,0)+'k'))]) +
-    metric('LLM API Cost','wallet','paired n=4',api.map(a => money(a.llm)),deltas(api.map(a => a.llm)),
-      [detail('Blended n=4',api.map(a => money(a.total)))]) +
-    metric('H20 GPU-Hours','gpu','Cluster · n=6',six.map(a => fixed(a.total_gpu_hours)+'h'),deltas(six.map(a => a.total_gpu_hours)),
+    metric('Media Pass & Delivery','check',`${num(passed)} / ${num(runs)} PASS`,six.map(a => num(a.media_pass) + '/' + num(a.runs)),
+      `<strong>Agent direct</strong> ${six.map(a => num(a.agent_completed) + '/' + num(a.runs)).join(' · ')}`,
+      [six[2].timed_out_runs ? `<span class="warn">${num(six[2].timed_out_runs)} timeouts</span>` : '<span class="good">0 timeouts</span>',
+        `V3 clean rerender ${num(six[2].rerender_ok)}/${num(six[2].runs)}`]) +
+    metric('Authored Code Tokens','code',full,six.map(a => compact(a.authored_tokens)),deltas(six.map(a => a.authored_tokens)),
+      [detail('Files',six.map(a => num(a.src_files))),detail('Pure code',six.map(a => compact(a.pure_code_tokens)))]) +
+    metric('LLM Input','api',sample,selected.map(a => valid(a.input_tokens) ? fixed(a.input_tokens/1e6,1)+'M' : 'N/A'),deltas(selected.map(a => a.input_tokens)),
+      [billing === 'paired' ? subsetLabel() : billingLabel(),detail('Output',selected.map(a => valid(a.output_tokens) ? fixed(a.output_tokens/1000,0)+'k' : 'N/A'))]) +
+    metric('LLM API Cost','wallet',sample,api.map(a => money(a.llm)),deltas(api.map(a => a.llm)),
+      [detail(costLabel()+' '+sample,api.map(a => money(a.total)))]) +
+    metric('H20 GPU-Hours','gpu','Cluster · '+full,six.map(a => valid(a.total_gpu_hours) ? fixed(a.total_gpu_hours)+'h' : 'N/A'),deltas(six.map(a => a.total_gpu_hours)),
       [detail('GPU',gpu.map(a => money(a.compute))),`<span class="split-hours" tabindex="0" title="${six.map((a,i) => codes[i]+' '+fixed(a.agent_gpu_hours,4)+'h + '+fixed(a.rerender_gpu_hours,4)+'h').join(' · ')}">Agent + Re-render ${icon('info')}</span>`]) +
-    metric('Astra xhigh Quality','star','n=6',six.map(a => fixed(a.astra_quality_mean)),deltas(six.map(a => a.astra_quality_mean),true),
+    metric('Astra xhigh Quality','star',full,six.map(a => fixed(a.astra_quality_mean)),deltas(six.map(a => a.astra_quality_mean),true),
       [detail('Picture',six.map(a => fixed(a.picture_only_mean))),detail('Audio',six.map(a => fixed(a.audio_only_mean)))+
         ' <span class="good">('+signed(aggregate.deltas.v3_vs_v2.audio_only_delta)+' vs V2)</span>'])
   );
@@ -231,17 +297,36 @@ function refreshCosts() {
   $('#custom').hidden = preset !== 'custom';
   overview();
   $$('.task-cost').forEach((el,i) => {
-    const v = costs(arms(tasks[i])[2]);
-    el.innerHTML = valid(v.total) ? `V3 blended <b>${money(v.total)}</b>` : timeoutTag();
+    const run = arms(tasks[i])[2], v = costs(run);
+    el.innerHTML = valid(v.total) ? `V3 ${costLabel()} <b>${money(v.total)}</b>` : missing(run.tokens.timeout_5400s);
   });
   renderInsight();
   renderTable();
-  renderCharts();
+  renderGyDeltas();
+  if (teamCases) refreshTeamMetrics();
+  if (workspace === 'studio') renderCharts();
 }
 
 
+// Ownership includes a pending start, so a late canplay cannot reclaim playback.
+let playback = null;
+function claimPlayback(owner,stopFn) {
+  if (playback?.owner !== owner) stopPlayback();
+  playback = {owner,stop:stopFn};
+}
+function releasePlayback(owner) {
+  if (playback?.owner === owner) playback = null;
+}
+function stopPlayback() {
+  const previous = playback;
+  playback = null;
+  previous?.stop();
+}
+document.addEventListener('visibilitychange',() => { if (document.hidden) stopPlayback(); });
+window.addEventListener('pagehide',stopPlayback);
+
 // The active set is always in screen order. Its first player owns the clock.
-const videos = $$('.screens video');
+const videos = $$('#video video');
 let live = [], audio = -1, mode = 'dual', pairIndex = 0, moment = 0, paired = false, sheetType = '3';
 let playing = false, holding = false, generation = 0, raf = 0, position = 0;
 const current = () => tasks[active];
@@ -272,14 +357,14 @@ function holdClocks() {
   if (holding) return;
   holding = true;
   generation++;
-  live.forEach(v => v.pause());
+  live.forEach(v => { if (!v.paused) v.pause(); });
 }
 function sync(force = false) {
   const master = live[0];
   if (!master?.readyState) return;
   const others = live.slice(1).filter(v => v.readyState);
   const drift = v => Math.abs(master.currentTime - v.currentTime);
-  if (!others.some(v => drift(v) > (force ? .001 : .08))) return;
+  if (!others.some(v => drift(v) > (force ? .03 : .08))) return;
   if (playing) holdClocks();
   // Once stopped, issue any necessary seeks together so a second long
   // decode doesn't start just as the slowest player becomes ready.
@@ -293,10 +378,11 @@ function seek(seconds) {
   for (const v of live) if (v.readyState && Math.abs(v.currentTime-time) > .001) v.currentTime = time;
 }
 function pause() {
+  releasePlayback(videos);
   generation++;
   playing = holding = false;
   cancelAnimationFrame(raf);
-  videos.forEach(v => v.pause());
+  videos.forEach(v => { if (!v.paused) v.pause(); });
   sync(true);
   if (live.length) showTime(clock());
   playButton();
@@ -318,13 +404,14 @@ async function startClocks() {
 }
 function tick() {
   if (!playing) return;
+  cancelAnimationFrame(raf);
   if (live.some(v => v.error)) return playbackError();
   if (live.some(v => v.ended)) return seek(current().duration_s);
+  if (!live.every(ready)) return holdClocks();
   if (holding) {
-    if (live.every(ready)) {
-      sync(true);
-      if (live.every(ready)) startClocks();
-    }
+    sync(true);
+    if (!live.every(ready)) return;
+    startClocks();
   } else {
     sync();
   }
@@ -333,14 +420,13 @@ function tick() {
 }
 function togglePlay() {
   if (playing) return pause();
-  if (!live.length) return;
+  if (!live.length || document.hidden) return;
+  claimPlayback(videos,pause);
   if (clock() >= current().duration_s - .01) seek(0);
   $('#play-error').hidden = true;
-  playing = true;
+  playing = holding = true;
+  live.forEach(v => v.preload = 'auto');
   playButton();
-  sync(true);
-  if (live.some(v => v.seeking)) holdClocks();
-  if (!holding) startClocks();
   tick();
 }
 function setAudio(index) {
@@ -351,7 +437,7 @@ function setAudio(index) {
     b.disabled = +b.dataset.audio !== -1 && !live.includes(videos[+b.dataset.audio]);
   });
   mark('#sound button','audio',audio);
-  $$('.speaker').forEach((b,i) => b.hidden = i !== audio);
+  $$('#video .speaker').forEach((b,i) => b.hidden = i !== audio);
 }
 function loadTask(i) {
   pause();
@@ -365,23 +451,23 @@ function loadTask(i) {
   arms(t).forEach((a,j) => {
     const v = videos[j], field = fields[j];
     const metrics = 'Picture ' + score(q.picture_only[field]) + ' · Audio ' + score(q.audio_only[field]);
-    $$('.slate')[j].innerHTML = `<div class="row"><strong class="${classes[j]}">${arm(j)}
+    $$('#video .slate')[j].innerHTML = `<div class="row"><strong class="${classes[j]}">${arm(j)}
       ${esc(j ? data.meta.arm_labels[a.arm].split(' · ')[1] : 'Control · no-skill')} <span class="speaker">${icon('sound')}</span></strong>
       <span title="${metrics}">Astra <b>${score(q.overall[field])}</b></span></div>
       <div class="media-meta">${fixed(a.mp4_mib)} MiB · ${fixed(a.objective.video.video_bitrate_kbps/1000)} Mbps ·
-      ${num(a.code.authored_tokens)} authored tokens · ${a.code.src_files} files
-      ${a.tokens.timeout_5400s ? timeoutTag() : ''}</div>`;
+      ${num(a.code.authored_tokens)} authored tokens · ${num(a.code.src_files)} files
+      ${a.tokens.timeout_5400s ? missing(true) : ''}</div>`;
     v.muted = true;
-    v.poster = t.keyframes[0][frameKeys[j]];
+    setMedia(v,t.keyframes[0][frameKeys[j]],'poster');
     v.defaultPlaybackRate = v.playbackRate = Number($('#speed').value);
-    v.src = a.video_url;
+    setMedia(v,a.video_url);
     v.load();
   });
   $('#timeline').max = t.duration_s;
   $('#duration').textContent = timecode(t.duration_s);
   showTime(0);
   html('#ticks',t.keyframes.map(k => `<i style="left:${k.t_sec/t.duration_s*100}%"></i>`).join(''));
-  html('#moments',t.keyframes.map((k,j) => `<button data-moment="${j}"><b>t${k.idx} · ${timecode(k.t_sec)}</b>${esc(k.beat_label)}</button>`).join(''));
+  html('#moments',t.keyframes.map((k,j) => `<button data-moment="${j}"><b>t${esc(k.idx)} · ${timecode(k.t_sec)}</b>${esc(k.beat_label)}</button>`).join(''));
   $$('#moments button').forEach((b,j) => b.onclick = () => {
     if (mode === 'sheet') setMode('wipe');
     jump(j);
@@ -395,7 +481,13 @@ function jump(i) {
   highlightMoment(i);
   if (mode === 'wipe') renderFrame();
 }
+function expandWipe(on) {
+  $('#wipe').classList.toggle('expanded',on);
+  $('#fullscreen span').textContent = on ? 'Exit Fullscreen' : 'Open Fullscreen';
+  if (!on && document.fullscreenElement === $('#wipe')) document.exitFullscreen().catch(() => {});
+}
 function setMode(value) {
+  if (value !== 'wipe') expandWipe(false);
   const resume = playing;
   pause();
   mode = value;
@@ -404,13 +496,14 @@ function setMode(value) {
   live = visible.map(i => videos[i]);
   setAudio(audio);
   videos.forEach(v => v.parentElement.hidden = !live.includes(v));
-  $('.screens').className = 'screens ' + (mode === 'trio' ? 'trio' : 'dual');
+  $('#video .screens').className = 'screens ' + (mode === 'trio' ? 'trio' : 'dual');
   mark('#modes button','mode',mode);
   $('#pairs').hidden = !['dual','wipe'].includes(mode);
   $('#format').hidden = !$('#pairs').hidden;
   $('#video').hidden = $('#shortcut').hidden = !moving;
   $('#wipe').hidden = mode !== 'wipe';
   $('#sheet').hidden = mode !== 'sheet';
+  renderGyDeltas();
   if (moving) {
     seek(position);
     if (resume) togglePlay();
@@ -429,16 +522,17 @@ function renderFrame() {
     badge.innerHTML = arm(j) + (j ? '' : ' Control');
     const alt = `${current().title} · ${names[j]} · t${k.idx} ${k.beat_label}`;
     for (const img of [$(index ? '#after' : '#before'),$$('#side img')[index]]) {
-      img.src = k[frameKeys[j]];
+      setMedia(img,k[frameKeys[j]]);
       img.alt = alt;
     }
   });
 }
 function showSheet() {
   const t = current(), three = sheetType === '3';
+  if (mode === 'sheet') renderGyDeltas();
   mark('.sheet-select button','sheet',sheetType);
   for (const img of [$('#sheet img'),$('.viewer img')]) {
-    img.src = three ? t.compare_sheet_3way_url : t.compare_sheet_2way_url;
+    setMedia(img,three ? t.compare_sheet_3way_url : t.compare_sheet_2way_url);
     img.alt = t.title + ' · 9 segments · ' + (three ? 'C / V2 / V3' : 'C / V2');
   }
   $('.viewer').scrollTo(0,0);
@@ -448,7 +542,7 @@ function telemetry(t) {
   function section(title,items) {
     return `<article class="panel"><h4>${title}</h4><div class="readings">
       <div><span></span>${codes.map((_,i) => arm(i)).join('')}</div>
-      ${items.map(([label,fn]) => `<div><span>${label}</span>${runs.map((a,i) => `<span class="${classes[i]}">${fn(a)}</span>`).join('')}</div>`).join('')}
+      ${items.map(([label,fn]) => `<div><span>${label}</span>${runs.map((a,i) => `<span class="${classes[i]}">${esc(fn(a))}</span>`).join('')}</div>`).join('')}
       </div></article>`;
   }
   html('#telemetry',
@@ -471,11 +565,17 @@ function telemetry(t) {
     `<article class="panel"><h4 class="v3">V3 craft highlight</h4><p>${rich(q.strongest_v3_dev)}</p>
       <h4 class="bad">Remaining weakness</h4><p>${rich(q.main_remaining_weakness)}</p></article>`);
 }
+const filmHash = i => '#theater/'+encodeURIComponent(tasks[i].id);
+function selectFilm(i) {
+  const hash = filmHash(i);
+  if (location.hash !== hash) history.pushState(null,'',hash);
+  loadTask(i);
+}
 function openFilm(i,index = 0) {
   pairIndex = index;
   mark('#pairs button','comparison',index);
   mode = 'dual';
-  loadTask(i);
+  selectFilm(i);
   $('#play').focus({preventScroll:true});
   $('.cinema').scrollIntoView();
 }
@@ -483,12 +583,12 @@ function initTheater() {
   html('#tasks',tasks.map((t,i) => {
     const q = t.quality.overall;
     return `<button data-task="${i}" title="${esc(t.title)}">
-      <span class="thumb"><img src="${t.keyframes[featuredFrames[i]].v3_url}" alt="${esc(t.short_title)} V3">${arm(2)}<small>${t.duration_s}s</small></span>
+      <span class="thumb"><img src="${esc(mediaUrl(t.keyframes[featuredFrames[i]].v3_url))}" alt="${esc(t.short_title)} V3">${arm(2)}<small>${num(t.duration_s)}s</small></span>
       <strong>${esc(t.short_title)}</strong><span class="engine" style="--engine:${engines[t.engine][1]}">${esc(t.category)}</span>
       <span class="task-deltas" title="Astra overall score difference">${[q.delta_v3_c,q.delta_v3_v2].map((d,j) => chip('V3−'+codes[j]+' '+signed(d),tone(d))).join('')}</span>
       <span class="task-cost"></span></button>`;
   }).join(''));
-  $$('#tasks button').forEach((b,i) => b.onclick = () => loadTask(i));
+  $$('#tasks button').forEach((b,i) => b.onclick = () => selectFilm(i));
   $$('#modes button').forEach(b => b.onclick = () => setMode(b.dataset.mode));
   comparison('#pairs',index => { pairIndex = index; setMode(mode); });
   html('#sound',['Mute',...names].map((name,i) =>
@@ -515,24 +615,25 @@ function initTheater() {
     };
     v.onseeked = () => {
       if (live[0] === v && !playing) { sync(true); showTime(clock()); }
+      if (playing && holding && live.includes(v)) tick();
     };
+    v.onloadeddata = v.oncanplay = () => {
+      if (playing && holding && live.includes(v)) tick();
+    };
+    v.onerror = () => { if (playing && live.includes(v)) playbackError(); };
   });
   $('#position').oninput = e => $('#split').style.setProperty('--pos',e.target.value + '%');
   $('#previous-frame').onclick = () => jump((moment + current().keyframes.length - 1) % current().keyframes.length);
   $('#next-frame').onclick = () => jump((moment + 1) % current().keyframes.length);
   $('#pair').onclick = () => { paired = !paired; renderFrame(); };
   const wipe = $('#wipe');
-  function expandWipe(on) {
-    wipe.classList.toggle('expanded',on);
-    $('#fullscreen span').textContent = on ? 'Exit Fullscreen' : 'Open Fullscreen';
-  }
   $('#fullscreen').onclick = async () => {
     if (document.fullscreenElement) return document.exitFullscreen();
     if (wipe.classList.contains('expanded')) return expandWipe(false);
     try { await wipe.requestFullscreen(); }
-    catch { expandWipe(true); }
+    catch { if (mode === 'wipe' && workspace === 'studio') expandWipe(true); }
   };
-  document.onfullscreenchange = () => expandWipe(document.fullscreenElement === wipe);
+  document.onfullscreenchange = () => expandWipe(document.fullscreenElement === wipe && mode === 'wipe' && workspace === 'studio');
   const modal = $('#modal');
   function zoom(native) {
     $('.viewer').classList.toggle('native',native);
@@ -554,11 +655,11 @@ function initTheater() {
   $('#close').onclick = () => modal.close();
   modal.onclick = e => { if (e.target === modal) modal.close(); };
   document.addEventListener('keydown',e => {
-    if (modal.open || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (workspace !== 'studio' || modal.open || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.key === 'Escape' && !document.fullscreenElement) expandWipe(false);
     if (!live.length || e.target.closest('input:not([type=range]),select,textarea,[contenteditable]')) return;
     const key = e.key.toLowerCase();
-    if (key === ' ' && e.target.closest('button,summary') && !e.target.closest('#theater')) return;
+    if (key === ' ' && e.target.closest('button,summary,a')) return;
     if (key === ' ') {
       e.preventDefault();
       if (!e.repeat) togglePlay();
@@ -584,40 +685,43 @@ const parts = [
 const legend = entries => entries.map(([label,color]) => `<span><svg width="9" height="9" aria-hidden="true"><rect width="9" height="9" rx="2" fill="${color}"/></svg>${label}</span>`).join('');
 const header = labels => '<thead><tr>' + labels.map(s => '<th scope="col">' + s + '</th>').join('') + '</tr></thead>';
 function renderInsight() {
-  const paired = billing === 'paired', runs = totals(paired), amounts = runs.map(costs);
+  const paired = billing === 'paired', runs = billingTotals(paired), amounts = runs.map(costs);
   const presetName = pricing.presets.find(p => p.id === preset)?.label ?? 'Custom';
-  const note = paired ? 'Complete billing across Slow Light, Snowflake, Tide Bell 2D and Concorde.' :
-    `Space Elevator V3 and Gummy Bears V3 have no LLM billing after the 5,400s timeout. V3 reported ${money(costs(totals(true)[2]).llm)} across 4 of 6 runs. All six clean rerenders passed.`;
+  const sample = inScope();
+  const taskNames = sample.map(t => esc(t.short_title)+(t.engine === 'blender' ? ' (Blender)' : ''));
+  const note = !sample.length ? 'No tasks have complete billing across all arms.' :
+    paired ? `Complete billing for ${taskNames.join(', ')}.` :
+    `${coverage()} tasks have complete billing across all arms.`;
+  const llmMean = geoChange(sample.map(t => gyResults(t,0).llm));
   const metric = (key,label) => {
     const values = amounts.map(a => a[key]);
     const deltas = [0,1].map(i => {
       const d = change(values[i],values[2]);
-      return chip('V3 vs '+codes[i]+' '+pct(d,2),tone(-d));
+      return chip('V3 vs '+codes[i]+' '+pct(d),tone(-d,1));
     });
-    return `<div class="expense"><h4>${label}</h4><div class="value">${trio(values.map(v => valid(v) ? money(v) : missing('N/A')))}</div>
+    return `<div class="expense"><h4>${label}</h4><div class="value">${trio(values.map(v => valid(v) ? money(v) : missing()))}</div>
       <div class="group">${deltas.join('')}</div></div>`;
   };
-  html('#insight',`<div class="row"><strong>${paired ? 'Paired n=4' : 'All 6 tasks'} · ${esc(presetName)} · ${currency} · ${scopeName()}</strong>
-      <small>Logged H20 hours &nbsp; ${runs.map((a,i) => `<b class="${classes[i]}">${codes[i]} ${fixed(a.total_gpu_hours)}h</b>`).join(' / ')}</small></div>
-    <div class="expenses">${metric('llm','LLM API') + metric('compute','H20 GPU') + metric('total','Blended cost')}</div>
-    <p>${note}${amounts.some(a => [a.compute,a.llm].includes(0)) ? ' Percentage changes from a zero baseline are N/A.' : ''}</p>`);
+  html('#insight',`<div class="row"><strong>${paired ? subsetLabel() : allLabel()} · ${esc(presetName)} · ${currency} · ${scopeName()}</strong>
+      <small>Logged H20 hours &nbsp; ${runs.map((a,i) => `<b class="${classes[i]}">${codes[i]} ${valid(a.total_gpu_hours) ? fixed(a.total_gpu_hours)+'h' : 'N/A'}</b>`).join(' / ')}</small></div>
+    <div class="expenses">${metric('llm','LLM API') + metric('compute','H20 GPU') + metric('total',costLabel()+' cost')}</div>
+    <p>${note} ${valid(llmMean) ? 'V3 vs Control LLM cost (gmean) '+pct(llmMean)+'.' : ''}${amounts.some(a => [a.compute,a.llm].includes(0)) ? ' Percentage changes from a zero baseline are N/A.' : ''}</p>`);
   $('#cost-unit').textContent = currency + ' · C / V2 / V3';
   $('#scope-note').textContent = currency + ' · ' + scopeName() + ' · Hours show all logged usage';
 }
 function renderTable() {
-  function rows(label,runs,summary = false,cls = '') {
+  function rows(label,runs,cls = '') {
     const amounts = runs.map(costs);
     return runs.map((a,j) => {
       const gpu = a.gpu ?? a, code = a.code ?? a, tk = a.tokens ?? a, cost = amounts[j];
       const known = valid(cost.llm);
-      const na = known ? '' : missing(summary ? 'N/A' : 'N/A (5400s)');
-      const partial = !known && summary ? missing(`N/A (4/6: ${money(costs(totals(true)[2]).llm)}*)`) : na;
+      const na = known ? '' : missing(tk.timeout_5400s);
       const delta = change(amounts[0].total,cost.total);
       const tokens = known ? [num(tk.uncached_input_tokens),num(tk.cached_input_tokens),fixed(tk.cache_hit_pct)+'%',num(tk.output_tokens)] : Array(4).fill(na);
       return `<tr class="${cls}"><th scope="row">${esc(label)} ${arm(j)}</th>
         ${tokens.map(v => `<td>${v}</td>`).join('')}<td>${num(code.authored_tokens)}</td>
         <td>${fixed(gpu.agent_gpu_hours,4)}</td><td>${fixed(gpu.rerender_gpu_hours,4)}</td><td>${fixed(gpu.total_gpu_hours,4)}</td>
-        <td>${known ? money(cost.llm) : partial}</td><td class="violet">${money(cost.compute)}</td>
+        <td>${known ? money(cost.llm) : na}</td><td class="violet">${money(cost.compute)}</td>
         <td><b>${known ? money(cost.total) : na}</b></td>
         <td>${!j ? '—' : !known ? na : chip(pct(delta,2),tone(-delta))}</td></tr>`;
     }).join('');
@@ -625,16 +729,20 @@ function renderTable() {
   function summary(key,label) {
     const cls = billing === key ? 'included' : '';
     return `<tr class="summary-title ${cls}"><th colspan="13">${label}${cls ? chip('Active scope','c') : ''}</th></tr>` +
-      rows(key === 'paired' ? 'Paired n=4' : 'All 6 tasks',totals(key === 'paired'),true,cls);
+      rows(key === 'paired' ? 'Paired n='+subset.length : allLabel(),billingTotals(key === 'paired'),cls);
   }
+  const all = summary('all',`${allLabel()} Total (${billingLabel()})`);
+  const paired = complete() && !aggregate.paired_n4 ? '' :
+    summary('paired',subsetLabel() + (complete() ? ' ('+subset.map(t => esc(t.code_letter)).join(', ')+')' : ''));
   html('#breakdown',header(['Task / Arm','Uncached In','Cached In','Cache Hit','Output','Authored Code','Agent GPU-h','Re-render GPU-h','Total GPU-h','LLM Cost','GPU Cost','Total Cost','Δ vs C']) +
-    tasks.map(t => `<tbody class="${billing === 'all' || t.in_paired_n4 ? 'included' : 'outside'}">${rows(t.short_title,arms(t))}</tbody>`).join('') +
-    '<tfoot>' + summary('paired','Paired n=4 Total (Complete Billing: L, S, B, D)') +
-    summary('all','All 6 Tasks Total (WE/GB V3 LLM N/A)') + '</tfoot>');
+    tasks.map(t => `<tbody class="${inScope().includes(t) ? 'included' : 'outside'}">${rows(t.short_title,arms(t))}</tbody>`).join('') +
+    '<tfoot>' + (billing === 'all' ? all+paired : paired+all) + '</tfoot>');
 }
 function renderJobs() {
+  let jobCount = 0;
   const groups = tasks.filter(t => t.engine === 'blender').flatMap(t => arms(t).map((a,i) => {
     function jobRow(job,stage) {
+      jobCount++;
       return `<tr><th>${esc(t.short_title)} ${arm(i)}</th><td>${stage}</td>
         <td>${esc(job.job_id)}${job.note ? '<p>'+esc(job.note)+'</p>' : ''}</td>
         <td>${esc(job.mode)}</td><td>${esc(job.status.replaceAll('_',' '))}</td><td>${num(job.gpus)}</td>
@@ -642,6 +750,7 @@ function renderJobs() {
     }
     return `<tbody>${a.gpu.agent_jobs.map(j => jobRow(j,'Agent')).join('')}${a.gpu.rerender_jobs.map(j => jobRow(j,'Re-render')).join('')}</tbody>`;
   }));
+  $('#jobs summary span').textContent = `Cluster-reconciled H20 GPU audit & methodology · ${jobCount} jobs`;
   html('#method',`<p>${esc(data.meta.gpu_methodology)}</p><p>${esc(data.meta.llm_accounting_note)}</p>
     <div class="scroll" tabindex="0" role="region" aria-label="H20 batch jobs"><table>
     ${header(['Task / Arm','Stage','Batch job ID','Mode','Status','H20 GPUs','Wall s','Render s','Files','GPU-h'])}${groups.join('')}</table></div>`);
@@ -662,16 +771,22 @@ function niceStep(x) {
 }
 
 function barsChart() {
+  const selection = inScope();
+  if (!selection.length) return;
   const width = $('#bars').clientWidth;
   if (!width) return;
-  const selection = inScope(), runs = selection.map(t => arms(t).map(costs));
-  const high = Math.max(...runs.flat().map(v => (v.total ?? v.compute) * factor()),.01);
+  const runs = selection.map(t => arms(t).map(costs));
+  const high = Math.max(...runs.flat().map(v => (v.total ?? v.compute ?? v.llm ?? 0) * factor()),.01);
   const step = niceStep(high / 4);
   const count = runs.length;
-  const cols = width >= count*91+48 ? count : width > 325 && count === 6 ? 3 : 2;
-  const rows = count/cols, height = rows === 1 ? 380 : 242;
-  const margin = 52, w = Math.max(width,cols*94+margin), gap = (w-margin)/cols;
-  const pitch = Math.min(gap*.296,58), bw = Math.min(35,pitch*.74);
+  // Reserve enough room for all three totals, including the extra CNY digit.
+  const margin = 52, minGap = high < 100 ? 120 : 138;
+  const cols = width >= count*minGap+margin ? count :
+    count === 6 && width >= 3*minGap+margin ? 3 : Math.min(count,2);
+  const rows = Math.ceil(count / cols);
+  const height = rows === 1 ? 380 : 242;
+  const w = Math.max(width,cols*minGap+margin), gap = (w-margin)/cols;
+  const pitch = Math.min(gap*.32,58), bw = Math.min(35,pitch*.74);
   let body = '';
   for (let row = 0; row < rows; row++) {
     const base = (row+1)*height-51, h = height-90;
@@ -682,10 +797,12 @@ function barsChart() {
       body += line(margin,y,w,y) + txt(margin-6,y+3,label,'tick','end');
     }
     for (let j=0; j<cols; j++) {
-      const i = row*cols+j, mid = margin+(j+.5)*gap, t = selection[i];
+      const i = row*cols+j;
+      if (i >= count) break;
+      const mid = margin+(j+.5)*gap, t = selection[i];
       runs[i].forEach((v,k) => {
         const x = mid+(k-1)*pitch, known = valid(v.total);
-        const label = t.short_title+' '+codes[k]+' '+(known ? money(v.total) : 'GPU only '+money(v.compute)+' · LLM N/A');
+        const label = t.short_title+' '+codes[k]+' '+(known ? money(v.total) : 'GPU '+money(v.compute)+' · LLM '+money(v.llm));
         let y = base;
         body += `<g class="bar" tabindex="0" data-index="${i}" data-arm="${k}" aria-label="${esc(label)}">
           <rect x="${x-pitch/2}" y="${base-h-30}" width="${pitch}" height="${h+53}" fill="transparent"/>`;
@@ -695,13 +812,15 @@ function barsChart() {
           y -= size;
           body += `<rect x="${x-bw/2}" y="${y}" width="${bw}" height="${size}" fill="${color}"/>`;
         }
-        if (!known) {
+        if (known) {
+          body += txt(x,y-7,shortMoney(v.total),'total');
+        } else if (!valid(v.llm)) {
           const top = base-h-6, note = scope === 'api' ? 'GPU excluded' : 'GPU only';
           body += line(x-bw/2,y-2,x+bw/2,y-2,'cap') + line(x,top,x,y-4,'connector') +
             (gap < 122 ? txt(x,top-16,note,'incomplete') + txt(x,top-4,'LLM N/A','incomplete') :
               txt(mid,top-5,note+' · LLM N/A','incomplete'));
-        } else if (pitch >= (high < 100 ? 40 : 46) && high < 1000 && t.in_paired_n4) {
-          body += txt(x,y-7,shortMoney(v.total),'total');
+        } else {
+          body += txt(x,y-7,'GPU N/A','incomplete');
         }
         body += txt(x,base+17,codes[k],classes[k]) + '</g>';
       });
@@ -712,7 +831,7 @@ function barsChart() {
   $$('.bar').forEach(g => {
     const i = +g.dataset.index, j = +g.dataset.arm, v = runs[i][j];
     bindTip(g,`<strong class="${classes[j]}">${esc(selection[i].short_title)} · ${codes[j]}</strong>` +
-      (!valid(v.llm) ? '<p class="warn">LLM: N/A (5400s timeout)</p>' : '') +
+      (!valid(v.llm) ? '<p class="warn">LLM '+missing(arms(selection[i])[j].tokens.timeout_5400s)+'</p>' : '') +
       [['Uncached In',v.uncached],['Cached In',v.cached],['Output',v.output],['LLM API',v.llm],
         ['Agent H20 GPU',v.agent],['Re-render H20 GPU',v.rerender],['Total',v.total]]
       .map(([name,value]) => `<div>${name}<b>${money(value,4)}</b></div>`).join(''));
@@ -723,7 +842,7 @@ function barsChart() {
 function scatterChart() {
   const width = $('#scatter').clientWidth;
   if (!width) return;
-  const [from,to] = pairs[frontier], points = [], notes = [];
+  const [from,to] = pairs[frontier], points = [], notes = [], exclusions = [];
   let zeroBase = false;
   for (const t of inScope()) {
     const runs = arms(t), prices = runs.map(costs);
@@ -733,15 +852,14 @@ function scatterChart() {
       code:change(runs[from].code.authored_tokens,runs[to].code.authored_tokens)
     };
     if (!valid(dx[axis])) {
-      if (valid(prices[to].llm)) zeroBase = true;
+      if (axis !== 'code' && (!valid(prices[to].llm) || !valid(prices[from].llm))) exclusions.push(t.short_title);
+      else if (axis === 'code' ? runs[from].code.authored_tokens === 0 : prices[from][axis === 'llm' ? 'llm' : 'total'] === 0) zeroBase = true;
       continue;
     }
     points.push({i:tasks.indexOf(t),t,dx,dy:t.quality.overall[deltaKeys[frontier]]});
   }
-  if (billing === 'all' && to === 2 && axis !== 'code') {
-    notes.push('Space Elevator (WE) and Gummy Bears (GB) are excluded from cost Δ%. V3 LLM billing is unavailable after the 5,400s timeout. Authored code covers all six tasks.');
-  }
-  if (zeroBase) notes.push('Points with zero baseline cost have no percentage change.');
+  if (exclusions.length) notes.push(`Missing LLM usage excludes ${exclusions.join(', ')} from cost Δ%.`);
+  if (zeroBase) notes.push('Points with a zero baseline have no percentage change.');
   $('#exclusions').textContent = notes.join(' ');
   const w = Math.max(width,350), height = 365;
   const l = 44, r = w-25, top = 32, bottom = height-53;
@@ -791,7 +909,7 @@ function scatterChart() {
       }
       if (candidates.length) break;
     }
-    const {x,y} = candidates.sort((a,b) => a.cost-b.cost)[0];
+    const {x,y} = candidates.sort((a,b) => a.cost-b.cost)[0] ?? {x:l+2,y:p.y};
     taken.push([x,y-8,x+length,y+8]);
     if (y !== p.y) body += line(p.x,p.y,Math.max(x+5,Math.min(x+length-5,p.x)),y,'leader');
     labels += txt(x+length/2,y+4,p.t.short_title,'point-label');
@@ -826,7 +944,9 @@ function bindTip(element, content) {
   element.onpointerleave = element.onblur = hideTip;
 }
 function renderCharts() {
+  if (workspace !== 'studio') return;
   hideTip();
+  if (!inScope().length) html('#bars','');
   barsChart();
   scatterChart();
 }
@@ -877,13 +997,13 @@ function inspectCell(button) {
     return rubric === 2 ? v2+v3 : v3+v2;
   };
   const notes = tasks[i] ? evidence(d) :
-    '<details><summary>Inspect all six justifications</summary>'+tasks.map((t,index) => {
+    '<details><summary>Inspect all '+tasks.length+' justifications</summary>'+tasks.map((t,index) => {
       const item = dimension(index,j);
       return `<h4>${esc(t.short_title)} · ${weight(item)}</h4>${evidence(item)}`;
     }).join('')+'</details>';
-  html('#inspect',`<div><strong>${esc(tasks[i]?.title ?? '6-Task Mean')} · ${esc(d.name)}</strong>
+  html('#inspect',`<div><strong>${esc(tasks[i]?.title ?? tasks.length+'-Task Mean')} · ${esc(d.name)}</strong>
     ${chip(weight(d))}<span class="triplet">${trio(fields.map(f => score(d[f])))}</span>
-    ${deltaKeys.map((k,n) => `<span ${n===2 && rubric!==2 ? 'hidden' : ''}>${chip(['V3−C','V3−V2','V2−C'][n]+' '+sign(d[k])+score(Math.abs(d[k])),tone(d[k]))}</span>`).join('')}</div>${notes}`);
+    ${deltaKeys.map((k,n) => `<span ${n===2 && rubric!==2 ? 'hidden' : ''}>${chip(['V3−C','V3−V2','V2−C'][n]+' '+sign(d[k])+score(Math.abs(d[k])),tone(d[k],4))}</span>`).join('')}</div>${notes}`);
 }
 function renderMatrix() {
   const columns = [...data.dimensions_schema.map(d => d.short_name),'Picture','Overall'];
@@ -896,15 +1016,15 @@ function renderMatrix() {
       const values = (t ? [a,b] : [0,1,2]).map(k =>
         `<span class="${classes[k]}">${codes[k]} ${fixed(d[fields[k]])}</span>`).join(' ');
       const hint = fields.map((f,k) => codes[k]+' '+score(d[f])).join(' / ')+' · Δ '+sign(n)+score(Math.abs(n));
-      return `<td><button data-cell="${i}-${j}" title="${hint}" aria-label="${esc(t?.short_title ?? 'Mean')} ${name} · ${hint}"
+      return `<td><button data-cell="${i}-${j}" title="${hint}" aria-label="${esc(t?.short_title ?? 'Mean')} ${esc(name)} · ${hint}"
         style="background:rgba(${color},${.05+Math.min(.3,Math.abs(n)*.2)})">
-        ${values}<strong class="${n < 0 && n >= -.6 ? 'warn' : tone(n)}">${signed(n)}</strong></button></td>`;
+        ${values}<strong class="${rounded(n) < 0 && n >= -.6 ? 'warn' : tone(n)}">${signed(n)}</strong></button></td>`;
     }).join('');
     const inspect = `data-overall="${i}-${columns.length-1}" title="Inspect overall scores"`;
-    return `<tr><th scope="row"><button ${inspect}>${t ? esc(t.short_title) : '6-Task Mean'}</button></th>${cells}
+    return `<tr><th scope="row"><button ${inspect}>${t ? esc(t.short_title) : tasks.length+'-Task Mean'}</button></th>${cells}
       <td><button ${inspect}>${t ? verdict(t.quality,rubric) : codes[b]+' − '+codes[a]}</button></td></tr>`;
   }
-  html('#heatmap',header(['Task',...columns,'Verdict'])+'<tbody>'+tasks.map((_,i) => row(i)).join('')+'</tbody><tfoot>'+row(tasks.length)+'</tfoot>');
+  html('#heatmap',header(['Task',...columns.map(esc),'Verdict'])+'<tbody>'+tasks.map((_,i) => row(i)).join('')+'</tbody><tfoot>'+row(tasks.length)+'</tfoot>');
   $$('[data-cell]').forEach(b => b.onclick = b.onfocus = () => inspectCell(b));
   $$('[data-overall]').forEach(b => b.onclick = b.onfocus = () => inspectCell($('[data-cell="'+b.dataset.overall+'"]')));
   inspectCell($('[data-cell="'+selectedCell+'"]'));
@@ -923,13 +1043,13 @@ function renderCauses(key) {
 function renderEmpirical() {
   const audit = data.empirical_audit, f = audit.v2_regression_fates, w = audit.v2_wins_retention, all = aggregate.audit_rollup;
   html('#headline',rich(audit.headline));
-  html('#rollup',chip(`<strong>${f.total} V2 regressions</strong> <span class="good">${f.FIXED_IN_V3} fixed</span> · ${f.PARTIALLY_FIXED} partial · ${f.STILL_OPEN} still open · <span class="bad">${f.WORSENED} worsened</span>`) +
-    chip(`<strong>${w.total_v2_wins} V2 wins</strong> ${w.retained_or_improved} retained · ${w.lost_in_v3} lost`) +
-    chip(all.new_v3_regressions_total+' new V3 regressions','bad') + chip(all.new_v3_wins_total+' new V3 wins','good'));
+  html('#rollup',chip(`<strong>${num(f.total)} V2 regressions</strong> <span class="good">${num(f.FIXED_IN_V3)} fixed</span> · ${num(f.PARTIALLY_FIXED)} partial · ${num(f.STILL_OPEN)} still open · <span class="bad">${num(f.WORSENED)} worsened</span>`) +
+    chip(`<strong>${num(w.total_v2_wins)} V2 wins</strong> ${num(w.retained_or_improved)} retained · ${num(w.lost_in_v3)} lost`) +
+    chip(num(all.new_v3_regressions_total)+' new V3 regressions','bad') + chip(num(all.new_v3_wins_total)+' new V3 wins','good'));
   choices('#causes','causes','r1_r8_scorecard',renderCauses);
   renderCauses('r1_r8_scorecard');
   html('#roadmap',audit.v4_patch_roadmap.map(p => `<article class="panel patch">
-    <div class="group"><b class="mono c">${p.id}</b>${chip(esc(p.priority),p.priority.startsWith('Critical') ? 'warn' : 'c')}</div>
+    <div class="group"><b class="mono c">${esc(p.id)}</b>${chip(esc(p.priority),p.priority.startsWith('Critical') ? 'warn' : 'c')}</div>
     <h4>${esc(p.title)}</h4>
     <dl>
       <dt>Root causes</dt><dd>${esc(p.root_causes)}</dd>
@@ -968,14 +1088,14 @@ function auditItems(index,tab) {
 function renderAudits() {
   html('#audits',tasks.map((t,i) => {
     const q = t.quality, runs = arms(t), v3 = runs[2].trajectory;
-    const tally = Object.keys(fates).map((f,j) => `<span class="${fateTone[f]}">${'FPOW'[j]} ${q.v2_fate_counts[f]}</span>`).join(' / ');
+    const tally = Object.keys(fates).map((f,j) => `<span class="${fateTone[f]}">${'FPOW'[j]} ${num(q.v2_fate_counts[f])}</span>`).join(' / ');
     return `<details class="panel audit" ${i === active ? 'open' : ''}><summary>
       ${icon('down')}<strong>${esc(t.title)}</strong>${chip(esc(t.category))}
       ${verdict(q,0,true)}${verdict(q,1,true)}
       <span class="triplet">${trio(fields.map(f => score(q.overall[f])))}</span>
       <span class="count mono" title="Fixed / Partial / Open / Worsened">${tally}</span>
       <button class="basic load">${icon('play')}Load in Theater</button></summary>
-      <div class="audit-content"><h4>Executive summary</h4><p>${rich(q.executive_summary)}</p>
+      <div class="audit-content">${q.audit_source_note ? `<p class="audit-note">${esc(q.audit_source_note)}</p>` : ''}<h4>Executive summary</h4><p>${rich(q.executive_summary)}</p>
       <div class="callouts"><div><h4 class="good">Strongest V3 Development</h4><p>${rich(q.strongest_v3_dev)}</p></div>
         <div><h4 class="bad">Most Consequential Remaining Weakness</h4><p>${rich(q.main_remaining_weakness)}</p></div></div>
       <h4>Trajectory telemetry</h4><div class="behavior">${behavior.map(([key,name]) =>
@@ -999,17 +1119,20 @@ function renderAudits() {
   $('#collapse').onclick = () => $$('.audit').forEach(el => el.open = false);
 }
 
+async function loadJson(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw Error(url + ' unavailable');
+  return response.json();
+}
 async function start() {
-  const response = await fetch('./data.json');
-  if (!response.ok) throw Error('Local data unavailable');
-  data = await response.json();
+  [data,team] = await Promise.all([loadJson('./data.json'),loadJson('./team_experiments.json')]);
   ({tasks,aggregate,pricing} = data);
   ids = data.meta.arms;
   const runs = ids.reduce((sum,id) => sum + aggregate[id].runs,0);
   const passed = ids.reduce((sum,id) => sum + aggregate[id].media_pass,0);
   $$('[data-icon]').forEach(el => el.innerHTML = icon(el.dataset.icon));
-  html('#status',`<strong>${passed}/${runs} MEDIA PASS</strong> · 1080p @ 24fps · ${esc(data.meta.model)}`);
-  html('#scope-summary',`${pad(tasks.length)} tasks <span>/</span> ${runs} films <span>/</span> 3 arms <span>/</span> xhigh audit`);
+  $('#status').dataset.studio = passed + '/' + runs + ' MEDIA PASS';
+  html('#scope-summary',`${pad(tasks.length)} tasks <span>/</span> ${num(runs)} films <span>/</span> 3 arms <span>/</span> xhigh audit`);
   html('#arms',ids.map((id,i) => `<span class="${classes[i]}">${arm(i)}${i ? '' : 'Control'} <code>${esc(data.meta.arm_labels[id].split(' · ')[1])}</code></span>`).join('<small>vs</small>'));
   $$('.judge').forEach(el => el.textContent = data.meta.model + ' · xhigh');
   initPricing();
@@ -1019,33 +1142,788 @@ async function start() {
   comparison('#frontier',value => { frontier = value; scatterChart(); });
   comparison('#rubric',value => { rubric = value; renderMatrix(); });
   choices('#axis','axis',axis,value => { axis = value; scatterChart(); });
-  choices('#billing','billing',billing,value => { billing = value; refreshCosts(); });
   selectPreset(pricing.default_preset);
   renderJobs();
   renderMatrix();
   renderEmpirical();
   renderAudits();
+  initTeam();
+  initWorkspaces();
   let lastWidth = 0;
   const observer = new ResizeObserver(() => {
     const width = $('#bars').clientWidth;
-    if (lastWidth === width) return;
+    if (!width || lastWidth === width) return;
     lastWidth = width;
     renderCharts();
   });
   observer.observe($('#bars'));
-  const nav = $$('nav a');
-  function updateNav() {
-    hideTip();
-    const currentLink = nav.filter(a => $(a.hash).getBoundingClientRect().top < $('.top').offsetHeight + 70).at(-1) ?? nav[0];
-    nav.forEach(a => a.classList.toggle('current',a === currentLink));
+}
+
+
+// Keep the source precision for reported percentages. Live comparisons use
+// unrounded token counts and USD rates, converting only for display.
+const percent = n => pct(n);
+const tokens = n => !valid(n) ? 'N/A' : n >= 1e6 ? fixed(n/1e6)+'M' : n >= 1000 ? compact(n) : num(n);
+const reductionTone = m => valid(m.delta) ? tone(-m.percent,1) : 'warn';
+const link = (url,label,glyph) => typeof url === 'string' && /^https:\/\//i.test(url) ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${glyph ? icon(glyph) : ''}${esc(label)}${icon('external')}</a>` : '';
+function measure(left,right,reported) {
+  const delta = valid(left) && valid(right) ? right-left : null;
+  return {left,right,delta,percent:reported ?? change(left,right)};
+}
+function difference(m,format,unit = '') {
+  if (!valid(m.delta)) return 'N/A';
+  const prefix = format === money ? sign(m.delta * factor(),2) : sign(m.delta,3);
+  return prefix + format(Math.abs(m.delta)) + unit + ' (' + percent(m.percent) + ')';
+}
+const valuesLR = (m,format) => 'Left ' + format(m.left) + ' → Right ' + format(m.right);
+const rangeText = (m,format) => format(m.left) + ' → ' + format(m.right);
+function gyResults(task,index,inputOnly = false) {
+  const [a,b] = pairs[index], runs = arms(task);
+  const [left,right] = [runs[a],runs[b]], l = costs(left), r = costs(right);
+  const key = inputOnly ? 'input_tokens' : 'total_session_tokens';
+  const quality = task.quality.overall;
+  return {
+    code:measure(left.code.authored_tokens,right.code.authored_tokens),
+    session:measure(left.tokens[key],right.tokens[key]),
+    cost:measure(l.total,r.total), llm:measure(l.llm,r.llm), gpu:measure(l.compute,r.compute),
+    quality:measure(quality[fields[a]],quality[fields[b]]),
+    cpuLocal:[left,right].every(a => valid(a.gpu.total_gpu_hours) && a.gpu.total_gpu_hours === 0),
+    timeout:(!valid(l.llm) && left.tokens.timeout_5400s) || (!valid(r.llm) && right.tokens.timeout_5400s),
+    passLeft:left.media_pass, passRight:right.media_pass
+  };
+}
+function tile(title,value,detail,cls = '') {
+  return `<div class="delta-tile"><small>${title}</small><strong class="${cls}">${value}</strong><div>${detail}</div></div>`;
+}
+function gyCostTile({cost,llm,gpu,cpuLocal,timeout}) {
+  const gpuLine = cpuLocal && gpu.left === 0 && gpu.right === 0 ? `H20 GPU ${money(0)} (CPU-local)` :
+    scope === 'api' ? 'H20 GPU excluded from scope' : 'H20 GPU ' + rangeText(gpu,money) + ' · ' + difference(gpu,money);
+  const label = currency + ' · ' + costLabel() + ' cost' + (scope === 'api' ? '' : ' · '+scopeName());
+  if (!valid(llm.delta)) {
+    return tile(label,'LLM N/A'+(timeout ? ' (5400s timeout)' : ''),
+      `LLM API ${rangeText(llm,money)}<br>${gpuLine}`,'warn timeout-value');
   }
-  window.addEventListener('scroll',updateNav,{passive:true});
-  if (nav.some(a => a.hash === location.hash)) $(location.hash).scrollIntoView({behavior:'instant'});
+  const apiLine = scope === 'api' ? '' : `<br>LLM API ${rangeText(llm,money)} · ${difference(llm,money)}`;
+  return tile(label,difference(cost,money),`${valuesLR(cost,money)}${apiLine}<br>${gpuLine}`,reductionTone(cost));
+}
+function deltaTiles(m,status,inputOnly = false) {
+  const {code,cost,session,quality,shared,estimate} = m;
+  const sharedNote = shared ? 'Shared 10-clip session' : '';
+  const qualityDelta = quality ? `<span>Astra Quality ${rangeText(quality,score)} · <b class="${tone(quality.delta,4)}">${sign(quality.delta)+score(Math.abs(quality.delta))}</b></span>` : '';
+  const sessionLabel = (inputOnly ? 'Session input tokens' : 'Session tokens') + (shared ? ' · group total' : '');
+  const sessionValue = valid(session.right) ? percent(session.percent) : m.timeout ? 'N/A (5400s timeout)' : 'N/A';
+  return `<div class="delta-grid">
+    ${tile('Code size · cl100k authored tokens',difference(code,num,' tokens'),valuesLR(code,num),reductionTone(code))}
+    ${m.llm ? gyCostTile(m) : tile(currency+' cost'+(shared ? ' · '+sharedNote : ''),difference(cost,money),
+      valuesLR(cost,money)+(estimate ? ' · '+estimate : ''),reductionTone(cost))}
+    ${tile(sessionLabel,sessionValue,`<span title="${rangeText(session,num)}">${valuesLR(session,inputOnly ? num : tokens)}</span>
+      ${shared ? ' · '+sharedNote : ''}<div class="delta-extra">${qualityDelta}${status}</div>`,reductionTone(session))}
+  </div>`;
+}
+function renderGyDeltas() {
+  if (!rates || !current()) return;
+  const comparisons = mode === 'trio' || (mode === 'sheet' && sheetType === '3') ? [0,1] :
+    [mode === 'sheet' ? 2 : pairIndex];
+  html('#gy-pair-deltas',comparisons.map(index => {
+    const [a,b] = pairs[index];
+    return `<div class="delta-label"><b class="${classes[b]}">${names[b]} vs ${names[a]}</b> Right vs Left</div>` +
+      deltaTiles(gyResults(current(),index,true),'',true);
+  }).join(''));
+}
+
+// All tracks share one comparison shape. The short clips reference a
+// single group bill. The gy snapshot supplies labels and links only.
+function normalizeCase(c) {
+  const taskIndex = c.member === 'gy' ? tasks.findIndex(t => t.id === c.id) : -1;
+  const task = tasks[taskIndex];
+  const model = c.model_label ?? c.model;
+  const family = /astra/i.test(model) ? 'astra' : 'fable';
+  const track = c.member === 'ys' ? c.subset : c.member;
+  const tag = [c.member,c.subset].filter(Boolean).join(' / ');
+  const brief = c.prompt_excerpt.match(/^Project Brief: "([^"]+)"/)?.[1];
+  const title = task?.title ?? c.title_zh ?? brief ?? (c.id === featuredPair.id ? '圆明园' :
+    c.id.replace(/^[a-z]\d+-/i,'').replaceAll('-',' ').replace(/\b\w/g,l => l.toUpperCase()));
+  const shared = c.cost_scope === 'shared_group_short_10';
+  const metric = key => {
+    const source = shared && key !== 'code_tokens' ? team.members.st.summary.short_10 : c;
+    const {no_skill,v3,delta_pct} = source[key];
+    return measure(no_skill,v3,track === 'testset10' ? delta_pct : null);
+  };
+  const estimated = c.cost_usd;
+  const estimate = estimated?.estimated_no_skill ? (estimated.estimated_v3 ? 'est. both' : 'est. left') :
+    estimated?.estimated_v3 ? 'est. right' : '';
+  const metrics = task ? gyResults(task,0) : {
+    code:metric('code_tokens'), cost:metric('cost_usd'), session:metric('session_tokens'),
+    passLeft:c.pass_no_skill, passRight:c.pass_v3, shared, estimate
+  };
+  const poster = task ? task.keyframes[featuredFrames[taskIndex]].v3_url : c.poster;
+  const search = [c.uid,c.display_title,c.engine,c.prompt_excerpt,c.model,model,tag,title,task?.short_title,task?.tagline].join(' ').toLowerCase();
+  return {c,taskIndex,task,model,family,track,tag,title,poster,search,metrics};
+}
+const resultWord = pass => pass == null ? 'N/A' : pass ? 'PASS' : 'FAIL';
+function statusText({c,metrics:m}) {
+  return c.verify_pass ? 'Verify '+resultWord(c.verify_pass.v3)+' · Intent '+resultWord(c.intent_pass.v3) :
+    resultWord(m.passLeft)+' → '+resultWord(m.passRight);
+}
+function statusChip(item) {
+  const text = statusText(item);
+  return chip(text,text.includes('FAIL') ? 'warn' : 'good');
+}
+function geoChange(ratios) {
+  if (!ratios.length || ratios.some(m => !(m.left > 0) || !valid(m.right))) return null;
+  return (ratios.reduce((product,m) => product * (m.right/m.left),1) ** (1/ratios.length)-1)*100;
+}
+function renderTracks() {
+  const {weian,st,ys} = team.members;
+  const {long_10:long,short_10:short,combined_20:combined} = st.summary;
+  const exact = m => change(m.no_skill,m.v3);
+  const {testset10:test,regen27:regen} = ys.subsets;
+  const index = id => team.team_overview.member_index.find(s => s.id === id);
+  const gy = teamCases.filter(x => x.task);
+  const billed = gy.filter(x => billedTasks.includes(x.task));
+  const [totalLeft,,totalRight] = billingTotals(!complete()).map(a => costs(a).llm);
+  const blended = geoChange(billed.map(x => x.metrics.cost));
+  function stats(summary,costLabel='Cost',suffix='') {
+    const {code_tokens_delta_pct:code,session_tokens_delta_pct:session,cost_usd_delta_pct:cost} = summary;
+    return `<div class="track-stats">${[['Code',code],['Session',session],[costLabel,cost]].map(([name,n]) =>
+      `<span><small>${name}${suffix}</small><b class="${tone(-n,1)}">${percent(n)}</b></span>`).join('')}</div>`;
+  }
+  function card(id,iconName,meta,content) {
+    return `<article class="panel track-card track-${id}">
+      <h3><button data-track-card="${id}" data-testid="track-card-${id}" aria-label="Explore ${id} cases">
+        ${icon(iconName)}${id}<span>${meta}</span>${icon('right')}</button></h3>${content}</article>`;
+  }
+  const summaries = Object.values(weian.model_summaries);
+  const passing = summaries.reduce((s,m)=>s+m.paired_passing_n,0);
+  const group = (title,detail,statsRow) => `<div class="track-group"><h4>${title}</h4><small>${detail}</small>${statsRow}</div>`;
+  html('#team-tracks',
+    card('weian','dual',`${num(weian.total_cases)} cases · ${num(passing)} paired passing`,
+      summaries.map(m => group(esc(m.model_label),`${num(m.pass_no_skill)}/${num(m.total_cases)} → ${num(m.pass_v3)}/${num(m.total_cases)} PASS`,
+        stats({code_tokens_delta_pct:m.code_tokens.gmean_delta_pct,session_tokens_delta_pct:m.session_tokens.gmean_delta_pct,
+          cost_usd_delta_pct:m.cost_usd.gmean_delta_pct}))).join('')) +
+    card('st','film',`${num(st.total_cases)} Metal cases · ${num(st.paired_cases)}/${num(st.total_cases)} paired`,
+      group('Metal · Long + Short',esc(st.models[0]),stats({
+        code_tokens_delta_pct:exact(combined.code_tokens),session_tokens_delta_pct:exact(combined.session_tokens),
+        cost_usd_delta_pct:exact(combined.cost_usd)})) +
+      `<div class="track-detail"><div>Long ${num(long.n)} <b>${percent(exact(long.cost_usd))} cost</b></div>
+       <div>Short ${num(short.n)} · shared session <b>${percent(exact(short.cost_usd))} cost</b></div>
+       ${esc(index('st').pass_rate)} PASS</div>`) +
+    card('ys','scan',`${num(ys.total_cases)} cases · ${num(test.n)} paired`,
+      group('testset10 · Held-out generalization',`Verify ${num(test.verify_pass.v3)}/${num(test.n)} · Intent ${num(test.intent_pass.v3)}/${num(test.n)}`,stats(index('ys_testset10'))) +
+      `<div class="track-detail"><strong>regen27</strong> · ${num(regen.n)} in-distribution · with-skill Batch 1<br>
+       Verify ${num(regen.verify_pass_v3)}/${num(regen.n)} · Intent ${num(regen.intent_pass_v3)}/${num(regen.n)}<br><span class="warn">No-skill pending · Overfitting caution</span></div>`) +
+    card('gy','trio',`${gy.length} long-form cases · 1080p`,
+      group('3-way · Control / V2 / V3',`${gy.filter(x=>arms(x.task)[2].rerender_ok).length}/${gy.length} PASS (clean rerender)`,stats({
+        code_tokens_delta_pct:geoChange(gy.map(x => x.metrics.code)),
+        session_tokens_delta_pct:geoChange(billed.map(x => x.metrics.session)),
+        cost_usd_delta_pct:geoChange(billed.map(x => x.metrics.llm))
+      },'LLM cost',' (gmean)')) +
+      `<div class="track-detail">Code n=${tasks.length} · Complete billing ${coverage()}
+       <div><span>LLM ${money(totalLeft)} → ${money(totalRight)} (${pct(change(totalLeft,totalRight))})</span>
+       <b class="${tone(-blended,1)}">${costLabel()} (gmean) ${percent(blended)}</b></div></div>
+       <button class="basic primary" id="open-studio" data-testid="open-studio">Open 3-Way Studio →</button>`));
+}
+function refreshTeamMetrics() {
+  for (const item of teamCases) if (item.task) item.metrics = gyResults(item.task,0);
+  renderTracks();
+  renderFeatureMetrics();
+  renderStageMetrics();
+  renderResults();
+}
+
+// Each Hub player owns its clock, pending seeks, audio and animation frame.
+// A source change keeps the requested time even while metadata is in flight.
+function createPairPlayer(root,prefix,labels,duration) {
+  const sides = ['left','right'];
+  root.innerHTML = `<div class="screens dual">${sides.map((side,i) =>
+    `<div><div class="slate"><div class="row">
+       <strong class="${i ? 'v3' : 'c'}">${esc(labels[i])} <span class="speaker" hidden>${icon('sound')}</span></strong>
+       <small class="stream-meta"></small></div></div>
+     <video muted playsinline preload="metadata" id="${prefix}-vid-${side}" data-testid="${prefix}-vid-${side}" aria-label="${esc(labels[i])}"></video></div>`).join('')}</div>
+    <div class="transport">
+      <button class="pair-play" id="${prefix}-play" data-testid="${prefix}-play" aria-label="Play both videos">${icon('play')}</button>
+      <div class="time"><span></span> / <span></span></div>
+      <div class="scrub"><input type="range" id="${prefix}-timeline" data-testid="${prefix}-timeline" min="0" step="0.01" value="0" aria-label="Seek both videos"></div>
+      <select id="${prefix}-speed" data-testid="${prefix}-speed" aria-label="Playback speed">${[0.5,1,1.5,2].map(n =>
+        `<option value="${n}" ${n===1 ? 'selected' : ''}>${n}×</option>`).join('')}</select>
+      <div class="seg pair-audio" role="group" aria-label="Audio source">${['Muted',...labels].map((label,i) =>
+        `<button data-side="${i-1}" data-testid="${prefix}-audio-${['mute',...sides][i]}">${icon(i ? 'sound' : 'mute')}${esc(label)}</button>`).join('')}</div>
+    </div><div class="pair-status" role="status"></div>`;
+  const pair = $$('video',root), [master,follower] = pair;
+  const play = $('.pair-play',root), slider = $('input',root), speed = $('select',root);
+  const [now,end] = $$('.time span',root), message = $('.pair-status',root);
+  let elapsed = 0, length = duration, running = false, held = false, frame, version = 0;
+  let sourceGeneration = 0, audioIndex = -1, hintTimer, highBitrate = 0;
+  function display(time) {
+    elapsed = Math.max(0,Math.min(time,length ?? Infinity));
+    now.textContent = timecode(elapsed);
+    end.textContent = timecode(length);
+    slider.disabled = !length;
+    slider.max = length || 1;
+    slider.value = elapsed;
+    slider.style.setProperty('--elapsed',(length ? 100*elapsed/length : 0)+'%');
+  }
+  function align(video,time,tolerance = .03) {
+    if (video.readyState && Math.abs(video.currentTime-time) > tolerance) video.currentTime = time;
+  }
+  function clearStatus() {
+    clearTimeout(hintTimer);
+    message.classList.remove('buffering');
+    message.textContent = '';
+  }
+  function buffering() {
+    if (!running || message.classList.contains('buffering')) return;
+    message.classList.add('buffering');
+    message.textContent = 'Buffering…';
+    if (highBitrate) hintTimer = setTimeout(() => {
+      message.textContent = `4K stream buffering (~${highBitrate} Mbps) — switch to 1080p Web (Fast) for instant playback`;
+    },6000);
+  }
+  function hold() {
+    held = true;
+    version++;
+    cancelAnimationFrame(frame);
+    // Leave unstarted streams loading. Calling pause at HAVE_NOTHING can abort startup.
+    pair.forEach(v => { if (!v.paused && (ready(v) || !running)) v.pause(); });
+  }
+  function stop() {
+    releasePlayback(pair);
+    if (running && !held && master.readyState) display(master.currentTime);
+    running = false;
+    hold();
+    clearStatus();
+    align(follower,elapsed);
+    play.innerHTML = icon('play');
+    play.setAttribute('aria-label','Play both videos');
+  }
+  function failed() {
+    stop();
+    message.textContent = 'Playback unavailable. Check network access and browser support, then try again.';
+  }
+  function seek(time) {
+    if (running) hold();
+    display(time);
+    pair.forEach(v => align(v,elapsed,.001));
+    if (running) resume();
+  }
+  async function resume() {
+    if (!running || !held) return;
+    if (pair.some(v => v.error)) return failed();
+    if (!pair.every(ready)) {
+      hold();
+      return buffering();
+    }
+    pair.forEach(v => align(v,elapsed));
+    if (!pair.every(ready)) return buffering();
+    clearStatus();
+    held = false;
+    const run = ++version;
+    frame = requestAnimationFrame(tickPair);
+    try { await Promise.all(pair.map(v => v.play())); }
+    catch { if (version === run) failed(); }
+  }
+  function stalled() {
+    if (!running) return;
+    buffering();
+    if (!pair.every(ready)) hold();
+  }
+  function tickPair() {
+    if (!running || held) return;
+    if (pair.some(v => v.error)) return failed();
+    if (pair.some(v => v.ended)) {
+      stop();
+      return seek(length ?? elapsed);
+    }
+    if (!pair.every(ready)) return stalled();
+    display(master.currentTime);
+    if (Math.abs(follower.currentTime-elapsed) > .08) return seek(elapsed);
+    frame = requestAnimationFrame(tickPair);
+  }
+  function toggle() {
+    if (running) return stop();
+    if (document.hidden) return;
+    if (length && elapsed >= length-.02) seek(0);
+    claimPlayback(pair,stop);
+    clearStatus();
+    running = held = true;
+    pair.forEach(v => v.preload = 'auto');
+    play.innerHTML = icon('pause');
+    play.setAttribute('aria-label','Pause both videos');
+    resume();
+  }
+  function audioSide(index) {
+    audioIndex = index;
+    pair.forEach(v => v.muted = true);
+    if (index >= 0) pair[index].muted = false;
+    $$('[data-side]',root).forEach(b => b.setAttribute('aria-pressed',+b.dataset.side === index));
+    $$('.speaker',root).forEach((el,i) => el.hidden = i !== index);
+  }
+  $$('[data-side]',root).forEach(b => b.onclick = () => audioSide(+b.dataset.side));
+  audioSide(-1);
+  play.onclick = toggle;
+  slider.oninput = () => seek(+slider.value);
+  speed.onchange = () => pair.forEach(v => v.defaultPlaybackRate = v.playbackRate = +speed.value);
+  function load(streams,bitrate = 0) {
+    const wasRunning = running, source = ++sourceGeneration;
+    if (wasRunning && !held && master.readyState) display(master.currentTime);
+    hold();
+    clearStatus();
+    highBitrate = bitrate;
+    length = duration;
+    pair.forEach((v,i) => {
+      const stream = streams[i];
+      $$('.stream-meta',root)[i].textContent = stream.meta;
+      v.onclick = toggle;
+      v.onloadedmetadata = () => {
+        if (source !== sourceGeneration) return;
+        const known = [duration,...pair.map(p => p.duration)].filter(n => valid(n) && n > 0);
+        const previous = length;
+        length = known.length ? Math.min(...known) : null;
+        if (!duration && valid(v.duration)) {
+          $$('.stream-meta',root)[i].textContent = 'HF CDN · ' + timecode(v.duration);
+          $('.time',root).title = 'Synchronized playback covers the common duration.';
+        }
+        display(elapsed);
+        if (length && length < previous) pair.forEach(p => align(p,elapsed));
+        else align(v,elapsed);
+      };
+      v.onloadeddata = v.oncanplay = v.onseeked = v.onplaying = () => {
+        if (source !== sourceGeneration || !running) return;
+        if (held) resume();
+        else if (pair.every(ready)) clearStatus();
+      };
+      v.onwaiting = v.onstalled = stalled;
+      v.ontimeupdate = () => {
+        if (running && !held && message.textContent && pair.every(p => p.readyState >= 3)) clearStatus();
+      };
+      v.onpause = () => {
+        if (running && !held && v.paused && !v.ended) stop();
+      };
+      v.onerror = () => { if (source === sourceGeneration && v.error) failed(); };
+      v.preload = wasRunning ? 'auto' : 'metadata';
+      setMedia(v,stream.poster,'poster');
+      setMedia(v,stream.src);
+      v.defaultPlaybackRate = +speed.value;
+      v.load();
+      v.playbackRate = +speed.value;
+    });
+    audioSide(audioIndex);
+    display(elapsed);
+    if (wasRunning) resume();
+  }
+  return {load,stop};
+}
+function renderFeatureMetrics() {
+  const f = featuredPair;
+  function metrics(side,heading,note) {
+    const right = side === 'right', code = f['code_tokens_'+side];
+    const entries = [['Code tokens',tokens(code)],['Session',tokens(f['session_tokens_'+side])],
+      ['Cost',money(f['cost_usd_'+side])+(right && f.cost_estimated_right ? ' est.' : '')]];
+    if (right) entries.push(['Wall time',esc(f.wall_display_right)]);
+    return `<div class="feature-metrics"><div class="row"><strong class="${right ? 'v3' : 'c'}">${heading}</strong>${right ?
+      chip('Verify '+resultWord(f.verify_pass_right)+' · Intent '+resultWord(f.intent_pass_right),'good') : ''}</div>
+      <div class="feature-values">${entries.map(([k,v])=>`<span title="${k==='Code tokens' ? num(code) : v}"><small>${k}</small>${v}</span>`).join('')}</div>
+      ${note ? '<small>'+note+'</small>' : ''}</div>`;
+  }
+  html('#ym-metrics',metrics('left','Left · Original 4K · no-skill','Andyson/wmdata hosts video-only MP4 · Source &amp; billing logs N/A')+
+    metrics('right','Right · V3 · with-skill · '+esc(f.model_right),''));
+}
+function initFeatured() {
+  const f = featuredPair, sides = ['left','right'];
+  $('#ym-title').textContent = f.title;
+  html('#ym-meta',`<span>${esc(f.engine)}</span>${link(f.github_url,'GitHub source','code')}
+    ${link(f.left_video_4k_url,'Left 4K HF MP4')}${link(f.right_video_4k_url,'Right 4K HF MP4')}
+    <span class="chip" id="ym-bandwidth"></span>`);
+  html('#ym-prompt','<b>Prompt</b> '+esc(f.prompt_excerpt));
+  ymPlayer = createPairPlayer($('#ym-player'),'ym',['Left · Original','Right · V3'],f.web_preview_meta.left.duration_s);
+  let quality;
+  function setQuality(value) {
+    if (value === quality) return;
+    quality = value;
+    const high = value === '4k', meta = high ? f.stream_probe : f.web_preview_meta;
+    const bandwidth = Math.round(meta.left.video_bitrate_mbps+meta.right.video_bitrate_mbps);
+    const badge = $('#ym-bandwidth');
+    badge.classList.toggle('warn',high);
+    badge.textContent = high ? '~'+bandwidth+' Mbps combined · HF 4K CDN' : fixed(meta.combined_bitrate_mbps)+' Mbps combined · Local';
+    ymPlayer.load(sides.map(side => {
+      const v = meta[side];
+      return {src:high ? f[side+'_video_4k_url'] : f.web_videos[side],poster:f.posters[side],
+        meta:`${v.width}×${v.height} · ${v.fps} fps · ${fixed(v.size_mib)} MiB · ${fixed(v.video_bitrate_mbps,high ? 1 : 2)} Mbps`};
+    }),high ? bandwidth : 0);
+  }
+  choices('#ym-quality','ymQuality','1080p',setQuality);
+  setQuality('1080p');
+  renderFeatureMetrics();
+}
+
+let selectedCase, currentReel, filtered = [], ordered = [], expandedCards = false;
+let trackFilter = 'all', modelFilter = 'all', pairedOnly = false;
+let sortKey = 'code', codeSort = 'code', sortDirection = 1;
+const tracks = {all:'All',weian:'weian',st:'st',testset10:'ys (testset10)',regen27:'ys (regen27)',gy:'gy'};
+const models = {all:'All Models',astra:'GPT-6.3 Astra',fable:'Claude Fable 5.2'};
+const cardLimit = 12;
+function renderStageMetrics() {
+  const target = '#team-stage-deltas';
+  if (currentReel) {
+    html(target,'<div class="case-note">Weian Top Showcase · Compilation reel across multiple cases</div>');
+    return;
+  }
+  if (!selectedCase) return html(target,'');
+  const {c,metrics:m} = selectedCase;
+  if (!c.is_paired) {
+    const regen = team.members.ys.subsets.regen27;
+    html(target,`<div class="case-note caution"><b>Overfitting caution</b> · The skill was developed from this ${num(regen.n)}-case in-distribution training set. Batch 1 has V3 only. No-skill baselines are pending.
+      <button id="held-out">Evaluate generalization on testset10 →</button></div>
+      <div class="solo-metrics">${tile('V3 code tokens',num(m.code.right),'cl100k')}
+        ${tile('Session tokens',tokens(m.session.right),num(m.session.right))}
+        ${tile(currency+' cost',money(m.cost.right),m.estimate ? 'With-skill · est.' : 'With-skill')}
+        ${tile('Wall time',esc(c.wall_min.display_v3),statusChip(selectedCase))}</div>`);
+    $('#held-out').onclick = () => chooseTrack('testset10');
+    return;
+  }
+  let note = '';
+  if (c.video_layout === 'solo_v3_only') note = '<div class="case-note caution"><b>no-skill FAIL → V3 PASS</b> · The baseline failed to render a valid video. Only V3 plays below. Metrics include both attempts.</div>';
+  if (m.shared) note = '<div class="case-note">A (no-skill) | B (previous, visual reference only) | C (V3) · Metrics compare A vs C. Cost and session tokens cover all 10 clips together.</div>';
+  html(target,note+`<div class="delta-label"><b>Right vs Left</b> V3 vs no-skill ${m.llm ? ' · Live Studio rates' : ''}</div>`+
+    deltaTiles(m,statusChip(selectedCase)));
+}
+function renderPairStage({c,task}) {
+  const pair = task ? arms(task) : null;
+  stagePlayer = createPairPlayer($('#team-player'),'team-stage',['Left · no-skill','Right · V3'],task?.duration_s);
+  stagePlayer.load([0,2].map((i,j) => task ? {
+    src:pair[i].video_url,poster:task.keyframes[0][frameKeys[i]],meta:`1080p · ${fixed(pair[i].mp4_mib)} MiB`
+  } : {src:c.video_urls[j ? 'v3' : 'no_skill'],meta:'HF CDN'}));
+}
+function renderSingleStage(c) {
+  const v = c.video_meta, solo = !currentReel && (!c.is_paired || c.video_layout === 'solo_v3_only');
+  const label = solo ? '<b class="v3">Solo V3 · with-skill</b>' : c.video_layout === 'side_by_side_3pane' ?
+    '<b class="c">A · no-skill</b> | B · previous | <b class="v3">C · V3</b>' :
+    '<b class="c">Left · no-skill</b> | <b class="v3">Right · V3</b>';
+  const hasSize = v && [v.width,v.height].every(n => Number.isFinite(n) && n > 0);
+  const meta = v ? `${hasSize ? v.width+'×'+v.height+' · ' : ''}${num(v.duration_s)}s · ${num(v.fps)} fps · ${fixed(v.size_mib)} MiB` : 'HF CDN';
+  html('#team-player',`<div class="row pane-bar"><span>${label}</span>${chip(meta)}</div>
+    <video id="team-stage-video" data-testid="team-stage-video" aria-label="${esc(c.title ?? c.id)}" controls playsinline preload="metadata"></video>
+    <div class="pair-status" role="status"></div>`);
+  const video = $('#team-stage-video');
+  if (hasSize) video.style.aspectRatio = v.width+'/'+v.height;
+  setMedia(video,c.poster,'poster');
+  setMedia(video,c.web_video ?? c.video_urls?.v3);
+  const stop = () => { video.pause(); releasePlayback(video); };
+  video.onplay = () => {
+    if (video.paused || !video.isConnected || document.hidden || workspace !== 'team') return stop();
+    claimPlayback(video,stop);
+  };
+  video.onpause = () => { if (video.paused) releasePlayback(video); };
+  video.onerror = () => {
+    releasePlayback(video);
+    $('.pair-status',$('#team-player')).textContent = 'Stream unavailable. Check network access and try again.';
+  };
+  if (currentReel && !document.hidden) {
+    claimPlayback(video,stop);
+    video.play().catch(() => releasePlayback(video));
+  }
+}
+function caseLinks(c) {
+  const drive = c.drive_links, hf = c.video_urls;
+  return link(c.github_url,'GitHub source code','code') + link(c.drive_video_url,'Drive original','files') +
+    (drive ? link(drive.compare,'Drive comparison','files')+link(drive.no_skill,'Drive no-skill')+link(drive.v3,'Drive V3') : '') +
+    (hf ? link(hf.no_skill,'HF no-skill MP4')+link(hf.v3,'HF V3 MP4') : '') +
+    (hf?.external_original_4k ? '<a href="#team-featured">Compare with the original 4K ↑</a>' : '');
+}
+function stopStage() {
+  stagePlayer?.stop();
+  const video = $('#team-stage-video');
+  if (video) { video.pause(); releasePlayback(video); }
+}
+function updateSelection() {
+  const i = ordered.indexOf(selectedCase);
+  $('#case-position').textContent = i < 0 ? (currentReel ? 'Reel' : '0 / 0') : (i+1)+' / '+ordered.length;
+  $$('#case-nav button').forEach(b => b.disabled = !ordered.length || (i >= 0 && ordered.length === 1));
+  $$('[data-case]').forEach(el => {
+    const on = el.dataset.case === selectedCase?.c.uid;
+    el.classList.toggle('selected-row',on);
+    if (on) el.setAttribute('aria-current','true');
+    else el.removeAttribute('aria-current');
+  });
+  mark('#team-reels button','reel',currentReel?.id ?? '');
+}
+function showCase(item,reel = null) {
+  stopStage();
+  stagePlayer = null;
+  // Release the previous decoder, including pending range requests on HF.
+  $$('#team-player video').forEach(v => { v.onerror = null; v.removeAttribute('src'); v.load(); });
+  selectedCase = item;
+  currentReel = reel;
+  $('#team-stage').dataset.uid = item?.c.uid ?? reel?.id ?? '';
+  html('#team-player','');
+  html('#case-info','');
+  html('#case-notes','');
+  updateSelection();
+  renderStageMetrics();
+  if (!item && !reel) {
+    $('#case-title').textContent = 'No matching cases. Try another filter or search term.';
+    return;
+  }
+  if (reel) {
+    $('#case-title').textContent = reel.title;
+    html('#case-info',`${chip('weian · Showcase','c')}<div class="links">${caseLinks(reel)}</div>`);
+    renderSingleStage(reel);
+    return;
+  }
+  const {c,tag,task,model,title} = item;
+  html('#case-title',`${esc(title)} <small class="mono">${esc(c.id)}</small>`);
+  html('#case-info',`<div class="group">${chip(esc(tag),'c')}${chip(esc(model))}${chip(esc(c.engine))}
+    ${c.is_repo_port ? chip('Repo port','warn') : ''}${c.video_urls ? chip('HF CDN','c') : ''}</div>
+    <div class="links">${caseLinks(c)}
+      ${task ? '<button class="basic primary" id="inspect-gy" data-testid="open-gy-task">Open in gy 3-Way Deep Studio →</button>' : ''}</div>`);
+  if (task) $('#inspect-gy').onclick = () => navigate(filmHash(item.taskIndex));
+  if (task || c.video_urls?.no_skill) renderPairStage(item);
+  else renderSingleStage(c);
+  const note = (heading,body) => body ? `<div><h4>${heading}</h4><p>${rich(body)}</p></div>` : '';
+  html('#case-notes',`<p class="prompt"><b>Prompt</b> ${rich(c.prompt_excerpt)}</p>`+
+    note('Author visual critique · st',c.visual_critique)+note('Determinism',c.determinism_note)+
+    note('Verification',team.members.ys.subsets[c.subset]?.verify_note));
+}
+function inspectCase(uid) {
+  const item = teamCases.find(x => x.c.uid === uid);
+  if (item !== selectedCase) showCase(item);
+  $('#team-stage').scrollIntoView({block:'start'});
+}
+function stepCase(direction) {
+  const i = ordered.indexOf(selectedCase);
+  const next = i < 0 ? (direction > 0 ? 0 : ordered.length-1) : (i+direction+ordered.length)%ordered.length;
+  if (ordered[next]) inspectCase(ordered[next].c.uid);
+}
+function renderCards() {
+  const more = $('#more-cards');
+  more.hidden = ordered.length <= cardLimit;
+  more.textContent = expandedCards ? 'Show fewer cards' : 'Show all cards ('+ordered.length+')';
+  more.setAttribute('aria-expanded',expandedCards);
+  const cards = expandedCards ? ordered : ordered.slice(0,cardLimit);
+  html('#team-cards',cards.map(({c,poster,tag,title,metrics:m,family}) => {
+    const preview = poster ? `<img loading="lazy" alt="" src="${esc(mediaUrl(poster))}">` :
+      `<span class="hf-preview">${icon('film')}${esc(c.engine)}<small>HF CDN · ${tokens(m.code.right)} tokens</small></span>`;
+    return `<button class="panel case-card" data-case="${esc(c.uid)}" title="${esc(c.uid)}">
+      ${preview}<strong>${esc(title)}</strong><span>${esc(tag)} · ${family === 'astra' ? 'Astra' : 'Fable'}</span>
+      <span>${c.is_paired ? 'Code '+percent(m.code.percent) : 'V3 only'} · ${money(m.cost.right)}${m.shared ? ' group' : c.cost_usd?.estimated_v3 ? ' est.' : ''}</span></button>`;
+  }).join(''));
+}
+function sortedCases() {
+  function key(item) {
+    const {c,model,metrics:m} = item;
+    switch (sortKey) {
+      case 'case': return c.id;
+      case 'model': return model+' '+c.engine;
+      case 'status': return statusText(item);
+      case 'right': return m.code.right;
+      default: return m[sortKey].percent;
+    }
+  }
+  return [...filtered].sort((a,b) => {
+    const x = key(a), y = key(b);
+    if (x == null || y == null) return (x == null)-(y == null);
+    return sortDirection*(typeof x === 'string' ? x.localeCompare(y,'en',{numeric:true}) : x-y);
+  });
+}
+function renderCaseTable() {
+  const columns = [['case','Case'],['model','Model / Engine'],['status','Status'],
+    [codeSort,'Code Tokens'],['cost',currency+' Cost'],['session','Session Δ%']];
+  const heads = columns.map(([key,label]) => {
+    const current = key === sortKey;
+    const range = key === codeSort || key === 'cost' ? '<span> · L → R</span>' : '';
+    return `<th scope="col" aria-sort="${current ? sortDirection===1 ? 'ascending' : 'descending' : 'none'}">
+      <button data-sort="${key}">${label}${range} ${current ? sortDirection===1 ? '↑' : '↓' : '↕'}</button></th>`;
+  });
+  html('#team-table thead','<tr>'+heads.join('')+'<th scope="col">Actions</th></tr>');
+  function cell(m,format,detail) {
+    return `<td>${valid(m.left) ? rangeText(m,format) : 'V3 '+format(m.right)}
+      <br><b class="${reductionTone(m)}">${valid(m.left) ? difference(m,format) : 'V3 only'}</b>
+      ${detail ? '<small>'+detail+'</small>' : ''}</td>`;
+  }
+  html('#team-table tbody',ordered.map(item => {
+    const {c,title,tag,model,metrics:m} = item;
+    let detail = m.shared ? 'Shared ×10' : m.estimate;
+    if (m.llm) detail = valid(m.llm.delta) ? (scope === 'api' ? 'LLM API' : 'Blended · LLM '+percent(m.llm.percent)) :
+      (m.timeout ? '5400s timeout' : 'LLM N/A')+' · GPU '+rangeText(m.gpu,money);
+    return `<tr data-case="${esc(c.uid)}">
+      <th scope="row">${esc(title)}<small>${esc(tag)} · ${esc(c.id)}</small></th>
+      <td>${esc(model)}<small>${esc(c.engine)}</small></td><td>${statusChip(item)}</td>
+      ${cell(m.code,num)}${cell(m.cost,money,detail)}
+      <td class="${reductionTone(m.session)}">${percent(m.session.percent)}${m.shared ? '<small>Shared ×10</small>' : ''}
+        ${!c.is_paired ? '<small>V3 '+tokens(m.session.right)+'</small>' : ''}</td>
+      <td><button class="basic">Inspect</button>${link(c.github_url,'Code')}</td></tr>`;
+  }).join(''));
+  $('#table-count').textContent = ordered.length ? ordered.length+(ordered.length===1 ? ' case' : ' cases') : 'No matching cases';
+}
+function renderResults(resetSelection = false) {
+  ordered = sortedCases();
+  if (resetSelection || (!currentReel && !ordered.includes(selectedCase))) showCase(ordered[0]);
+  renderCards();
+  renderCaseTable();
+  updateSelection();
+}
+function applyFilters(resetSelection = false) {
+  const query = $('#team-search').value.trim().toLowerCase();
+  const matches = item => (!pairedOnly || item.c.is_paired) && item.search.includes(query);
+  const trackMatch = item => trackFilter === 'all' || item.track === trackFilter || item.c.member === trackFilter;
+  const modelMatch = item => modelFilter === 'all' || item.family === modelFilter;
+  filtered = teamCases.filter(item => matches(item) && trackMatch(item) && modelMatch(item));
+  $$('#track-filter button').forEach(b => {
+    const key = b.dataset.track;
+    const on = key === trackFilter || (trackFilter === 'ys' && ['testset10','regen27'].includes(key));
+    b.setAttribute('aria-pressed',on);
+    $('span',b).textContent = teamCases.filter(x => matches(x) && modelMatch(x) && (key==='all' || x.track===key)).length;
+  });
+  mark('#model-filter button','model',modelFilter);
+  $('#paired-only').setAttribute('aria-pressed',pairedOnly);
+  $('#team-results').textContent = 'Showing '+filtered.length+' of '+teamCases.length+' cases';
+  $('#reset-team').hidden = trackFilter === 'all' && modelFilter === 'all' && !query && !pairedOnly;
+  expandedCards = false;
+  renderResults(resetSelection || !!currentReel);
+}
+function resetFilters(track='all') {
+  $('#team-search').value = '';
+  modelFilter = 'all';
+  trackFilter = track;
+  pairedOnly = false;
+  applyFilters(true);
+}
+function chooseTrack(track) {
+  resetFilters(track);
+  navigate('#team-explorer');
+}
+function initExplorer() {
+  html('#track-filter',Object.entries(tracks).map(([key,label]) =>
+    `<button data-track="${key}" data-testid="team-track-${key}">${label} <span></span></button>`).join(''));
+  html('#model-filter',Object.entries(models).map(([key,label]) =>
+    `<button data-model="${key}" data-testid="team-model-${key}">${label}</button>`).join(''));
+  $$('#track-filter button').forEach(b => b.onclick = () => { trackFilter = b.dataset.track; applyFilters(); });
+  $$('#model-filter button').forEach(b => b.onclick = () => { modelFilter = b.dataset.model; applyFilters(); });
+  $('#paired-only').onclick = () => { pairedOnly = !pairedOnly; applyFilters(); };
+  $('#team-search').oninput = () => applyFilters();
+  $('#reset-team').onclick = () => resetFilters();
+  $('#next-case').onclick = () => stepCase(1);
+  $('#prev-case').onclick = () => stepCase(-1);
+  $('#more-cards').onclick = () => { expandedCards = !expandedCards; renderCards(); updateSelection(); };
+  const reels = team.members.weian.showcase_reels;
+  html('#team-reels',reels.map(r => {
+    const name = r.model.includes('astra') ? 'Astra' : 'Fable';
+    return `<button class="basic" data-reel="${esc(r.id)}" data-testid="team-reel-${name.toLowerCase()}">${icon('play')}Play ${name} Top Showcase Reel (${Math.round(r.video_meta.duration_s)}s)</button>`;
+  }).join(''));
+  $$('#team-reels button').forEach((b,i) => b.onclick = () => {
+    showCase(null,reels[i]);
+    $('#team-stage').scrollIntoView();
+  });
+  $('#team-cards').onclick = $('#team-table tbody').onclick = e => {
+    const el = e.target.closest('[data-case]');
+    if (el && !e.target.closest('a')) inspectCase(el.dataset.case);
+  };
+  choices('#code-sort','sortCode',codeSort,value => {
+    codeSort = sortKey = value;
+    sortDirection = 1;
+    renderResults();
+  });
+  $('#team-table thead').onclick = e => {
+    const button = e.target.closest('button');
+    if (!button) return;
+    const key = button.dataset.sort;
+    sortDirection = key === sortKey ? -sortDirection : 1;
+    sortKey = key;
+    renderResults();
+    $(`[data-sort="${key}"]`).focus({preventScroll:true});
+  };
+  applyFilters();
+}
+
+function initTeam() {
+  const {members,source,team_overview:summary} = team;
+  featuredPair = team.featured_showcases[0];
+  teamCases = [members.weian,members.st,members.ys.subsets.testset10,members.ys.subsets.regen27,members.gy]
+    .flatMap(g => g.cases).filter(c => c.member !== 'gy' || tasks.some(t => t.id === c.id)).map(normalizeCase);
+  const count = teamCases.length, pairedCount = teamCases.filter(x => x.c.is_paired).length;
+  $('#team-count').textContent = count+'+ Cases';
+  $('#team-summary').textContent = `${summary.uploaded_members} uploaded tracks · ${count} experiment cases · ${pairedCount} paired · ${summary.featured_paired_showcases} featured 4K pair · ${summary.pending_members} pending`;
+  html('#team-sources',link(source.repo_url,source.branch,'code')+link(source.skill_url,'V3 Skill · '+source.skill_commit)+link(source.team_drive_url,'Team Drive','files'));
+  html('#pending',Object.values(members).filter(m => m.status === 'pending').map(m =>
+    link(m.drive_folder_url,m.id+' · Pending Upload')).join(''));
+  const cover = teamCases.find(x => x.task);
+  setMedia($('#team-cover'),cover.poster);
+  html('#cover-case',icon('play')+esc(cover.task.short_title)+' · gy');
+  $('#cover-case').onclick = () => { resetFilters('gy'); inspectCase(cover.c.uid); };
+  $('#team-tracks').onclick = e => {
+    const track = e.target.closest('[data-track-card]');
+    if (track) chooseTrack(track.dataset.trackCard);
+    if (e.target.closest('#open-studio')) navigate('#overview');
+  };
+  renderTracks();
+  initFeatured();
+  initExplorer();
+}
+
+function updateNav() {
+  hideTip();
+  const nav = $$('#nav-'+workspace+' a'), offset = $('.top').offsetHeight + 70;
+  const activeLink = nav.filter(a => $(a.hash).getBoundingClientRect().top < offset).at(-1) ?? nav[0];
+  nav.forEach(a => a.classList.toggle('current',a === activeLink));
+}
+function activateWorkspace(next) {
+  if (workspace === next) return;
+  if (workspace === 'team') {
+    ymPlayer.stop();
+    stopStage();
+  } else if (workspace === 'studio') {
+    pause();
+    $('#modal').close();
+    expandWipe(false);
+  }
+  workspace = next;
+  $$('[data-workspace]').forEach(tab => {
+    const id = tab.dataset.workspace, on = id === next;
+    tab.setAttribute('aria-selected',on);
+    tab.tabIndex = on ? 0 : -1;
+    $('#workspace-'+id).hidden = $('#nav-'+id).hidden = !on;
+  });
+  const studio = next === 'studio', status = $('#status');
+  if (studio) renderCharts();
+  html('#status','<strong>'+esc(studio ? status.dataset.studio : team.team_overview.uploaded_members+' TRACKS LIVE')+'</strong>');
+  status.title = studio ? data.meta.resolution+' · '+data.meta.model : teamCases.length+' experiment cases';
+  $('#footer-name').textContent = studio ? data.meta.title+' · '+data.meta.judge_model : 'Code2Video · V3 Team Portal';
+  $('#back-top').hash = studio ? 'overview' : 'team-overview';
   updateNav();
 }
+const sections = new Set(['team-overview','team-featured','team-explorer','team-table-section',
+  'overview','pricing','theater','cost','quality']);
+function route(hash) {
+  const taskIndex = tasks.findIndex((_,i) => filmHash(i) === hash);
+  const id = taskIndex >= 0 ? 'theater' : sections.has(hash.slice(1)) ? hash.slice(1) : 'team-overview';
+  activateWorkspace(id.startsWith('team-') ? 'team' : 'studio');
+  if (taskIndex >= 0) openFilm(taskIndex);
+  else document.getElementById(id).scrollIntoView({behavior:'instant'});
+  updateNav();
+}
+function navigate(hash) {
+  if (location.hash !== hash) history.pushState(null,'',hash);
+  route(hash);
+}
+function initWorkspaces() {
+  const tabs = $$('[data-workspace]');
+  tabs.forEach(tab => {
+    tab.onclick = () => navigate(tab.dataset.workspace === 'studio' ? '#overview' : '#team-overview');
+    tab.onkeydown = e => {
+      if (['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) {
+        e.preventDefault();
+        const next = e.key === 'Home' ? tabs[0] : e.key === 'End' ? tabs[1] : tabs.find(b => b !== tab);
+        next.focus();
+        next.click();
+      }
+    };
+  });
+  window.addEventListener('scroll',updateNav,{passive:true});
+  window.addEventListener('hashchange',() => route(location.hash));
+  route(location.hash);
+}
 start().catch(err => {
-  $('#error').textContent = 'Could not open the benchmark. Start serve.py and reload this page. ' + err.message;
+  $('#error').textContent = 'Could not load benchmark data. Check network access and reload this page.';
   $('#error').hidden = false;
   console.error(err);
 });
-

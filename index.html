@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#090b10">
-  <title>Code2Video 3-Way Studio</title>
+  <title>Nano Code2Video V3 Team Benchmark Portal</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./styles.css">
   <script defer src="./app.js"></script>
@@ -12,15 +12,25 @@
 <body>
 <header class="top">
   <div class="wrap top-row">
-    <a class="brand" href="#overview">
+    <a class="brand" href="#team-overview">
       <svg width="35" height="34" viewBox="0 0 36 34" aria-hidden="true">
         <path fill="#56b4e9" d="M1 5Q1 1 5 3L22 13L16 17L8 12V27L5 29Q1 31 1 27Z"/>
         <path fill="#34d399" d="M13 8V3Q13 0 16 2L34 14Q37 17 34 20L16 32Q13 34 13 31V25L26 17Z"/>
         <path fill="#f5a524" d="M10 14L18 18L10 23Z"/>
       </svg>
-      Code2Video <span>3-Way Studio</span>
+      <span>Code2Video <small>V3 Team Portal</small></span>
     </a>
-    <nav aria-label="Sections">
+    <div class="seg workspaces" role="tablist" aria-label="Workspace">
+      <button id="tab-team" role="tab" aria-controls="workspace-team" aria-selected="true" data-workspace="team" data-testid="workspace-team">Team V3 Hub <small id="team-count">87+ Cases</small></button>
+      <button id="tab-studio" role="tab" aria-controls="workspace-studio" aria-selected="false" tabindex="-1" data-workspace="studio" data-testid="workspace-studio">gy 3-Way Deep Studio <small>C / V2 / V3</small></button>
+    </div>
+    <nav id="nav-team" aria-label="Team sections">
+      <a href="#team-overview" class="current">Overview</a>
+      <a href="#team-featured">Yuanmingyuan 4K</a>
+      <a href="#team-explorer">Explorer</a>
+      <a href="#team-table-section">Case Table</a>
+    </nav>
+    <nav id="nav-studio" aria-label="Studio sections" hidden>
       <a href="#overview" class="current">Overview</a>
       <a href="#theater">Video Theater</a>
       <a href="#cost">Money &amp; Cost</a>
@@ -32,6 +42,99 @@
 </header>
 <main>
   <div id="error" role="alert" hidden></div>
+  <div id="workspace-team" role="tabpanel" aria-labelledby="tab-team" hidden>
+    <section id="team-overview">
+      <div class="hero team-hero">
+        <div class="hero-image"><img id="team-cover" alt="" fetchpriority="high"></div>
+        <div class="wrap">
+          <div class="eyebrow" id="team-summary"></div>
+          <h1>Nano Code2Video <span>V3</span> Team Benchmark Portal</h1>
+          <div class="row">
+            <div class="links" id="team-sources"></div>
+            <button id="cover-case" class="basic"></button>
+          </div>
+        </div>
+      </div>
+      <div class="wrap dashboard">
+        <div id="team-tracks" aria-label="Track results"></div>
+        <div class="row track-foot">
+          <div class="group" id="pending"></div>
+          <small>V3 vs no-skill · Geometric means for weian &amp; gy · Totals for st &amp; ys</small>
+        </div>
+      </div>
+    </section>
+    <section class="wrap block" id="team-featured">
+      <div class="section-head">
+        <div>
+          <h2><i data-icon="film"></i><span id="ym-title"></span></h2>
+          <div class="links" id="ym-meta"></div>
+        </div>
+        <div class="seg" role="group" aria-label="Yuanmingyuan stream quality" id="ym-quality">
+          <button data-ym-quality="1080p" data-testid="ym-quality-1080p">1080p Web (Fast)</button>
+          <button data-ym-quality="4k" data-testid="ym-quality-4k">4K Original (HF)</button>
+        </div>
+      </div>
+      <div class="panel player-panel">
+        <div id="ym-metrics"></div>
+        <div id="ym-player"></div>
+        <p class="prompt" id="ym-prompt"></p>
+      </div>
+    </section>
+    <section class="wrap block" id="team-explorer">
+      <div class="section-head">
+        <h2><i data-icon="dual"></i>Team Video Explorer</h2>
+        <div class="group" id="team-reels"></div>
+      </div>
+      <div class="panel explorer-tools">
+        <div class="group" id="track-filter" role="group" aria-label="Track"></div>
+        <label class="search"><i data-icon="search"></i><input type="search" id="team-search" data-testid="team-search" placeholder="Search case, engine, prompt, model..." aria-label="Search experiments"></label>
+        <div class="group">
+          <div class="group" id="model-filter" role="group" aria-label="Model"></div>
+          <button id="paired-only" data-testid="team-paired" aria-pressed="false"><i data-icon="check"></i>Paired Only</button>
+        </div>
+        <div class="group result-summary">
+          <span id="team-results" role="status"></span>
+          <button id="reset-team" data-testid="team-reset" hidden>Reset Filters</button>
+          <a href="#team-table-section">Case Table ↓</a>
+        </div>
+      </div>
+      <article class="panel player-panel" id="team-stage" aria-label="Comparison player">
+        <div class="row stage-head">
+          <h3 id="case-title"></h3>
+          <div class="group" id="case-nav">
+            <button class="basic" id="prev-case" data-testid="team-prev"><i data-icon="left"></i>Prev</button>
+            <small class="mono" id="case-position"></small>
+            <button class="basic" id="next-case" data-testid="team-next">Next<i data-icon="right"></i></button>
+          </div>
+        </div>
+        <div class="row" id="case-info"></div>
+        <div id="team-stage-deltas" data-testid="team-stage-deltas"></div>
+        <div id="team-player"></div>
+        <div id="case-notes"></div>
+      </article>
+      <div class="row browse-head">
+        <h3><i data-icon="grid"></i>Quick Browse</h3>
+        <button class="basic" id="more-cards" aria-expanded="false" aria-controls="team-cards">Show all cards</button>
+      </div>
+      <div id="team-cards"></div>
+    </section>
+    <section class="wrap block" id="team-table-section">
+      <div class="section-head">
+        <h2><i data-icon="chart"></i>Team Case Table <small id="table-count"></small></h2>
+        <div class="group">
+          <small>Sort code by</small>
+          <div class="seg" id="code-sort" role="group" aria-label="Code sort metric">
+            <button data-sort-code="code">Δ%</button><button data-sort-code="right">Right</button>
+          </div>
+          <a class="basic" href="#team-explorer">Filters ↑</a>
+        </div>
+      </div>
+      <div class="panel scroll team-ledger" tabindex="0" role="region" aria-label="Team case results">
+        <table id="team-table"><thead></thead><tbody></tbody></table>
+      </div>
+    </section>
+  </div>
+  <div id="workspace-studio" role="tabpanel" aria-labelledby="tab-studio" hidden>
   <section id="overview">
     <div class="hero">
       <div class="hero-image"><img id="featured" alt="" fetchpriority="high"></div>
@@ -88,6 +191,7 @@
         <div class="seg" id="pairs" role="group" aria-label="Active pair"></div>
         <span id="format" class="mono" hidden>1920 × 1080 · 24 fps</span>
       </div>
+      <div id="gy-pair-deltas" data-testid="gy-pair-deltas"></div>
       <div id="video">
         <div class="screens dual">
           <div><div class="slate"></div><video id="vid-c" muted playsinline preload="metadata" aria-label="Control"></video></div>
@@ -136,9 +240,9 @@
   </section>
   <section class="wrap block" id="cost">
     <div class="section-head"><h2><i data-icon="chart"></i>Money &amp; Cost</h2>
-      <div class="seg" id="billing" role="group" aria-label="Billing scope">
-        <button data-billing="paired">n=4 Paired (Complete LLM Billing)</button>
-        <button data-billing="all">All 6 Tasks (WE/GB V3 LLM = N/A)</button>
+      <div class="seg" id="billing" role="group" aria-label="Billing scope" hidden>
+        <button data-billing="all"></button>
+        <button data-billing="paired"></button>
       </div>
       <a href="#pricing" class="basic"><i data-icon="settings"></i>Adjust pricing</a></div>
     <div class="panel" id="insight" aria-live="polite"></div>
@@ -167,15 +271,16 @@
     <div class="panel ledger">
       <div class="row"><h3>Token, H20 GPU &amp; cost breakdown</h3><small id="scope-note"></small></div>
       <div class="scroll" tabindex="0" role="region" aria-label="Cost breakdown"><table id="breakdown"></table></div>
-      <p class="billing-note">* V3 reported LLM usage for four runs. Space Elevator and Gummy Bears reached the 5,400s agent timeout before billing was logged. All six V3 clean rerenders passed.</p>
+      <p class="billing-note" id="billing-note"></p>
       <details id="jobs">
-        <summary><i data-icon="gpu"></i>Cluster-reconciled H20 GPU audit &amp; methodology · 78 jobs<i data-icon="down"></i></summary>
+        <summary><i data-icon="gpu"></i><span>Cluster-reconciled H20 GPU audit &amp; methodology</span><i data-icon="down"></i></summary>
         <div id="method"></div>
       </details>
     </div>
   </section>
   <section class="wrap block" id="quality">
     <div class="section-head"><h2><i data-icon="scan"></i>Quality Audit</h2><span class="mono judge"></span></div>
+    <p class="audit-note" id="quality-rerun-note" hidden></p>
     <div class="panel matrix">
       <div class="row"><h3>Astra xhigh · Quality by dimension</h3><div class="seg" id="rubric" role="group" aria-label="Rubric comparator"></div></div>
       <div class="scroll" tabindex="0" role="region" aria-label="Score heatmap"><table id="heatmap"></table></div>
@@ -200,8 +305,9 @@
     </div>
     <div id="audits"></div>
   </section>
+  </div>
 </main>
-<footer class="wrap"><span>Code2Video 3-Way Studio</span><span class="judge"></span></footer>
+<footer class="wrap"><span id="footer-name">Code2Video · V3 Team Portal</span><a href="#team-overview" id="back-top">Back to overview ↑</a></footer>
 <dialog id="modal" aria-labelledby="caption">
   <div class="modal-bar">
     <strong id="caption"></strong>
