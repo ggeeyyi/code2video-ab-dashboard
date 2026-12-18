@@ -4,9 +4,10 @@ const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const html = (selector, content) => { $(selector).innerHTML = content; };
 const esc = value => String(value ?? 'N/A').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+const isHF = url => typeof url === 'string' && /^https:\/\/huggingface\.co\//i.test(url);
 function mediaUrl(url) {
   if (typeof url !== 'string' || /[\s\\<>"']/.test(url)) return '';
-  if (/^https:\/\/huggingface\.co\//i.test(url)) return url;
+  if (isHF(url)) return url;
   return url.startsWith('./media/') && !/(\.\.|%)/.test(url) ? url : '';
 }
 function setMedia(el,url,attribute = 'src') {
@@ -1206,18 +1207,30 @@ function gyCostTile({cost,llm,gpu,cpuLocal,timeout}) {
   const apiLine = scope === 'api' ? '' : `<br>LLM API ${rangeText(llm,money)} · ${difference(llm,money)}`;
   return tile(label,difference(cost,money),`${valuesLR(cost,money)}${apiLine}<br>${gpuLine}`,reductionTone(cost));
 }
-function deltaTiles(m,status,inputOnly = false) {
+function deltaTiles(m,status,{inputOnly = false,tianhe} = {}) {
   const {code,cost,session,quality,shared,estimate} = m;
   const sharedNote = shared ? 'Shared 10-clip session' : '';
   const qualityDelta = quality ? `<span>Astra Quality ${rangeText(quality,score)} · <b class="${tone(quality.delta,4)}">${sign(quality.delta)+score(Math.abs(quality.delta))}</b></span>` : '';
   const sessionLabel = (inputOnly ? 'Session input tokens' : 'Session tokens') + (shared ? ' · group total' : '');
   const sessionValue = valid(session.right) ? percent(session.percent) : m.timeout ? 'N/A (5400s timeout)' : 'N/A';
+  const costTitle = tianhe ? ' Est. API cost' : ' cost'+(shared ? ' · '+sharedNote : '');
+  const costNote = tianhe ? '<br>API-priced est. ($8/$0.40/$40)' : estimate ? ' · '+estimate : '';
+  let codeDetail = valuesLR(code,num);
+  let sessionDetail = `<span title="${rangeText(session,num)}">${valuesLR(session,inputOnly ? num : tokens)}</span>`;
+  if (tianhe) {
+    const {src_files:files,render_s:render,wall_min:wall,calls} = tianhe;
+    const wallL = valid(wall.wall_s_no_skill) ? wall.wall_s_no_skill / 60 : wall.no_skill;
+    const wallR = valid(wall.wall_s_v3) ? wall.wall_s_v3 / 60 : wall.v3;
+    codeDetail += `<br>Files ${num(files.no_skill)} → ${num(files.v3)}`;
+    sessionDetail += ` ${status}<br>H100 render ${fixed(render.no_skill,1)}s → ${fixed(render.v3,1)}s (${fixed(render.no_skill/render.v3,1)}×)
+      <br>Wall ${fixed(wallL,1)}m → ${fixed(wallR,1)}m · Calls ${num(calls.no_skill)} → ${num(calls.v3)}`;
+  } else {
+    sessionDetail += ` ${shared ? '· '+sharedNote : ''}<div class="delta-extra">${qualityDelta}${status}</div>`;
+  }
   return `<div class="delta-grid">
-    ${tile('Code size · cl100k authored tokens',difference(code,num,' tokens'),valuesLR(code,num),reductionTone(code))}
-    ${m.llm ? gyCostTile(m) : tile(currency+' cost'+(shared ? ' · '+sharedNote : ''),difference(cost,money),
-      valuesLR(cost,money)+(estimate ? ' · '+estimate : ''),reductionTone(cost))}
-    ${tile(sessionLabel,sessionValue,`<span title="${rangeText(session,num)}">${valuesLR(session,inputOnly ? num : tokens)}</span>
-      ${shared ? ' · '+sharedNote : ''}<div class="delta-extra">${qualityDelta}${status}</div>`,reductionTone(session))}
+    ${tile('Code size · cl100k authored tokens',difference(code,num,' tokens'),codeDetail,reductionTone(code))}
+    ${m.llm ? gyCostTile(m) : tile(currency+costTitle,difference(cost,money),valuesLR(cost,money)+costNote,reductionTone(cost))}
+    ${tile(sessionLabel+(tianhe ? ' &amp; speedup' : ''),sessionValue,sessionDetail,reductionTone(session))}
   </div>`;
 }
 function renderGyDeltas() {
@@ -1227,7 +1240,7 @@ function renderGyDeltas() {
   html('#gy-pair-deltas',comparisons.map(index => {
     const [a,b] = pairs[index];
     return `<div class="delta-label"><b class="${classes[b]}">${names[b]} vs ${names[a]}</b> Right vs Left</div>` +
-      deltaTiles(gyResults(current(),index,true),'',true);
+      deltaTiles(gyResults(current(),index,true),'',{inputOnly:true});
   }).join(''));
 }
 
@@ -1241,27 +1254,35 @@ function normalizeCase(c) {
   const track = c.member === 'ys' ? c.subset : c.member;
   const tag = [c.member,c.subset].filter(Boolean).join(' / ');
   const brief = c.prompt_excerpt.match(/^Project Brief: "([^"]+)"/)?.[1];
-  const title = task?.title ?? c.title_zh ?? brief ?? (c.id === featuredPair.id ? '圆明园' :
+  const title = (track === 'tianhe' ? c.display_title : task?.title) ?? c.title_zh ?? brief ?? (c.id === featuredPair.id ? '圆明园' :
     c.id.replace(/^[a-z]\d+-/i,'').replaceAll('-',' ').replace(/\b\w/g,l => l.toUpperCase()));
   const shared = c.cost_scope === 'shared_group_short_10';
+  const apiCost = side => {
+    const fresh = c.session_tokens['fresh_'+side], cached = c.session_tokens['cached_'+side];
+    const output = c.output_tokens?.[side];
+    return [fresh,cached,output].every(valid) ? (fresh * 8 + cached * 0.4 + output * 40) / 1e6 : c.cost_usd[side];
+  };
   const metric = key => {
+    if (track === 'tianhe' && key === 'cost_usd') return measure(apiCost('no_skill'),apiCost('v3'));
     const source = shared && key !== 'code_tokens' ? team.members.st.summary.short_10 : c;
     const {no_skill,v3,delta_pct} = source[key];
     return measure(no_skill,v3,track === 'testset10' ? delta_pct : null);
   };
   const estimated = c.cost_usd;
-  const estimate = estimated?.estimated_no_skill ? (estimated.estimated_v3 ? 'est. both' : 'est. left') :
+  const estimate = track === 'tianhe' ? 'API est.' :
+    estimated?.estimated_no_skill ? (estimated.estimated_v3 ? 'est. both' : 'est. left') :
     estimated?.estimated_v3 ? 'est. right' : '';
   const metrics = task ? gyResults(task,0) : {
     code:metric('code_tokens'), cost:metric('cost_usd'), session:metric('session_tokens'),
     passLeft:c.pass_no_skill, passRight:c.pass_v3, shared, estimate
   };
-  const poster = task ? task.keyframes[featuredFrames[taskIndex]].v3_url : c.poster;
+  const poster = task ? task.keyframes[featuredFrames[taskIndex]].v3_url : c.posters?.v3 ?? c.poster ?? c.posters?.no_skill;
   const search = [c.uid,c.display_title,c.engine,c.prompt_excerpt,c.model,model,tag,title,task?.short_title,task?.tagline].join(' ').toLowerCase();
   return {c,taskIndex,task,model,family,track,tag,title,poster,search,metrics};
 }
 const resultWord = pass => pass == null ? 'N/A' : pass ? 'PASS' : 'FAIL';
 function statusText({c,metrics:m}) {
+  if (c.pass_type === 'rerender_spec') return 'Spec '+resultWord(m.passLeft)+' → '+resultWord(m.passRight);
   return c.verify_pass ? 'Verify '+resultWord(c.verify_pass.v3)+' · Intent '+resultWord(c.intent_pass.v3) :
     resultWord(m.passLeft)+' → '+resultWord(m.passRight);
 }
@@ -1274,7 +1295,9 @@ function geoChange(ratios) {
   return (ratios.reduce((product,m) => product * (m.right/m.left),1) ** (1/ratios.length)-1)*100;
 }
 function renderTracks() {
-  const {weian,st,ys} = team.members;
+  const {weian,st,ys,tianhe} = team.members;
+  const {summary:spec} = tianhe;
+  const {cost_usd:cost,render_s:render} = spec;
   const {long_10:long,short_10:short,combined_20:combined} = st.summary;
   const exact = m => change(m.no_skill,m.v3);
   const {testset10:test,regen27:regen} = ys.subsets;
@@ -1288,6 +1311,10 @@ function renderTracks() {
     return `<div class="track-stats">${[['Code',code],['Session',session],[costLabel,cost]].map(([name,n]) =>
       `<span><small>${name}${suffix}</small><b class="${tone(-n,1)}">${percent(n)}</b></span>`).join('')}</div>`;
   }
+  function gmeanStats(m,label,suffix) {
+    return stats({code_tokens_delta_pct:m.code_tokens.gmean_delta_pct,session_tokens_delta_pct:m.session_tokens.gmean_delta_pct,
+      cost_usd_delta_pct:m.cost_usd.gmean_delta_pct},label,suffix);
+  }
   function card(id,iconName,meta,content) {
     return `<article class="panel track-card track-${id}">
       <h3><button data-track-card="${id}" data-testid="track-card-${id}" aria-label="Explore ${id} cases">
@@ -1299,8 +1326,7 @@ function renderTracks() {
   html('#team-tracks',
     card('weian','dual',`${num(weian.total_cases)} cases · ${num(passing)} paired passing`,
       summaries.map(m => group(esc(m.model_label),`${num(m.pass_no_skill)}/${num(m.total_cases)} → ${num(m.pass_v3)}/${num(m.total_cases)} PASS`,
-        stats({code_tokens_delta_pct:m.code_tokens.gmean_delta_pct,session_tokens_delta_pct:m.session_tokens.gmean_delta_pct,
-          cost_usd_delta_pct:m.cost_usd.gmean_delta_pct}))).join('')) +
+        gmeanStats(m))).join('')) +
     card('st','film',`${num(st.total_cases)} Metal cases · ${num(st.paired_cases)}/${num(st.total_cases)} paired`,
       group('Metal · Long + Short',esc(st.models[0]),stats({
         code_tokens_delta_pct:exact(combined.code_tokens),session_tokens_delta_pct:exact(combined.session_tokens),
@@ -1321,7 +1347,15 @@ function renderTracks() {
       `<div class="track-detail">Code n=${tasks.length} · Complete billing ${coverage()}
        <div><span>LLM ${money(totalLeft)} → ${money(totalRight)} (${pct(change(totalLeft,totalRight))})</span>
        <b class="${tone(-blended,1)}">${costLabel()} (gmean) ${percent(blended)}</b></div></div>
-       <button class="basic primary" id="open-studio" data-testid="open-studio">Open 3-Way Studio →</button>`));
+       <button class="basic primary" id="open-studio" data-testid="open-studio">Open 3-Way Studio →</button>`) +
+    card('tianhe','api',`${num(tianhe.total_cases)} Three.js cases · ${num(tianhe.paired_cases)}/${num(tianhe.total_cases)} paired`,
+      group(esc(tianhe.models[0])+' · 24s 1080p60',
+        `${num(spec.pass_no_skill)}/${num(spec.n)} → ${num(spec.pass_v3)}/${num(spec.n)} PASS (re-render spec)`,
+        gmeanStats(spec,'Est. cost',' (gmean)')) +
+      `<div class="track-detail">
+        <div>Est. API (10-case total) <b>${money(cost.total_no_skill)} → ${money(cost.total_v3)} (${percent(change(cost.total_no_skill,cost.total_v3))})</b></div>
+        <div>H100 render (mean) <b>${fixed(render.mean_no_skill,1)}s → ${fixed(render.mean_v3,1)}s (${fixed(render.total_no_skill/render.total_v3,1)}× faster)</b></div>
+        <small>Non-blind spec check · API-priced est.</small></div>`));
 }
 function refreshTeamMetrics() {
   for (const item of teamCases) if (item.task) item.metrics = gyResults(item.task,0);
@@ -1333,8 +1367,9 @@ function refreshTeamMetrics() {
 
 // Each Hub player owns its clock, pending seeks, audio and animation frame.
 // A source change keeps the requested time even while metadata is in flight.
-function createPairPlayer(root,prefix,labels,duration) {
+function createPairPlayer(root,prefix,labels,duration,fps) {
   const sides = ['left','right'];
+  const snap = fps ? .001 : .03;
   root.innerHTML = `<div class="screens dual">${sides.map((side,i) =>
     `<div><div class="slate"><div class="row">
        <strong class="${i ? 'v3' : 'c'}">${esc(labels[i])} <span class="speaker" hidden>${icon('sound')}</span></strong>
@@ -1392,7 +1427,7 @@ function createPairPlayer(root,prefix,labels,duration) {
     running = false;
     hold();
     clearStatus();
-    align(follower,elapsed);
+    pair.forEach(v => align(v,elapsed,snap));
     play.innerHTML = icon('play');
     play.setAttribute('aria-label','Play both videos');
   }
@@ -1400,7 +1435,13 @@ function createPairPlayer(root,prefix,labels,duration) {
     stop();
     message.textContent = 'Playback unavailable. Check network access and browser support, then try again.';
   }
+  function finish() {
+    stop();
+    display(length ?? elapsed);
+    pair.forEach(v => align(v,elapsed,.001));
+  }
   function seek(time) {
+    if (length && time >= length) return finish();
     if (running) hold();
     display(time);
     pair.forEach(v => align(v,elapsed,.001));
@@ -1409,11 +1450,12 @@ function createPairPlayer(root,prefix,labels,duration) {
   async function resume() {
     if (!running || !held) return;
     if (pair.some(v => v.error)) return failed();
+    if ((length && elapsed >= length) || pair.some(v => v.ended)) return finish();
     if (!pair.every(ready)) {
       hold();
       return buffering();
     }
-    pair.forEach(v => align(v,elapsed));
+    pair.forEach(v => align(v,elapsed,snap));
     if (!pair.every(ready)) return buffering();
     clearStatus();
     held = false;
@@ -1424,16 +1466,14 @@ function createPairPlayer(root,prefix,labels,duration) {
   }
   function stalled() {
     if (!running) return;
+    if (!held && master.readyState) display(master.currentTime);
     buffering();
     if (!pair.every(ready)) hold();
   }
   function tickPair() {
     if (!running || held) return;
     if (pair.some(v => v.error)) return failed();
-    if (pair.some(v => v.ended)) {
-      stop();
-      return seek(length ?? elapsed);
-    }
+    if (pair.some(v => v.ended)) return finish();
     if (!pair.every(ready)) return stalled();
     display(master.currentTime);
     if (Math.abs(follower.currentTime-elapsed) > .08) return seek(elapsed);
@@ -1479,14 +1519,15 @@ function createPairPlayer(root,prefix,labels,duration) {
         const known = [duration,...pair.map(p => p.duration)].filter(n => valid(n) && n > 0);
         const previous = length;
         length = known.length ? Math.min(...known) : null;
-        if (!duration && valid(v.duration)) {
+        if (!duration && isHF(stream.src) && valid(v.duration)) {
           $$('.stream-meta',root)[i].textContent = 'HF CDN · ' + timecode(v.duration);
           $('.time',root).title = 'Synchronized playback covers the common duration.';
         }
         display(elapsed);
-        if (length && length < previous) pair.forEach(p => align(p,elapsed));
-        else align(v,elapsed);
+        if (length && length < previous) pair.forEach(p => align(p,elapsed,.001));
+        else align(v,elapsed,.001);
       };
+      v.onended = () => { if (source === sourceGeneration && running) finish(); };
       v.onloadeddata = v.oncanplay = v.onseeked = v.onplaying = () => {
         if (source !== sourceGeneration || !running) return;
         if (held) resume();
@@ -1559,7 +1600,7 @@ function initFeatured() {
 let selectedCase, currentReel, filtered = [], ordered = [], expandedCards = false;
 let trackFilter = 'all', modelFilter = 'all', pairedOnly = false;
 let sortKey = 'code', codeSort = 'code', sortDirection = 1;
-const tracks = {all:'All',weian:'weian',st:'st',testset10:'ys (testset10)',regen27:'ys (regen27)',gy:'gy'};
+const tracks = {all:'All',weian:'weian',st:'st',testset10:'ys (testset10)',regen27:'ys (regen27)',gy:'gy',tianhe:'tianhe'};
 const models = {all:'All Models',astra:'GPT-6.3 Astra',fable:'Claude Fable 5.2'};
 const cardLimit = 12;
 function renderStageMetrics() {
@@ -1584,30 +1625,43 @@ function renderStageMetrics() {
   let note = '';
   if (c.video_layout === 'solo_v3_only') note = '<div class="case-note caution"><b>no-skill FAIL → V3 PASS</b> · The baseline failed to render a valid video. Only V3 plays below. Metrics include both attempts.</div>';
   if (m.shared) note = '<div class="case-note">A (no-skill) | B (previous, visual reference only) | C (V3) · Metrics compare A vs C. Cost and session tokens cover all 10 clips together.</div>';
-  html(target,note+`<div class="delta-label"><b>Right vs Left</b> V3 vs no-skill ${m.llm ? ' · Live Studio rates' : ''}</div>`+
-    deltaTiles(m,statusChip(selectedCase)));
+  const tianhe = c.member === 'tianhe' ? c : null;
+  const disclosure = tianhe ? '<span>Non-blind H100 re-render spec check · API-priced cost estimate</span>' : '';
+  const caution = tianhe?.render_note ? `<div class="case-note caution"><b>Render check note</b> · ${esc(c.render_note)}</div>` : '';
+  html(target,note+`<div class="delta-label"><b>Right vs Left</b> V3 vs no-skill ${m.llm ? ' · Live Studio rates' : ''}${disclosure}</div>`+
+    deltaTiles(m,statusChip(selectedCase),{tianhe})+caution);
 }
+const webSpec = v => `${num(v.height)}p${num(v.fps)} Web · ${num(v.duration_s)}s`;
 function renderPairStage({c,task}) {
-  const pair = task ? arms(task) : null;
-  stagePlayer = createPairPlayer($('#team-player'),'team-stage',['Left · no-skill','Right · V3'],task?.duration_s);
-  stagePlayer.load([0,2].map((i,j) => task ? {
-    src:pair[i].video_url,poster:task.keyframes[0][frameKeys[i]],meta:`1080p · ${fixed(pair[i].mp4_mib)} MiB`
-  } : {src:c.video_urls[j ? 'v3' : 'no_skill'],meta:'HF CDN'}));
+  const fps = c.video_layout === 'dual_local' ? c.video_meta.no_skill.fps : null;
+  stagePlayer = createPairPlayer($('#team-player'),'team-stage',['Left · no-skill','Right · V3'],task?.duration_s ?? c.duration_s,fps);
+  if (task) {
+    const pair = arms(task);
+    return stagePlayer.load([0,2].map(i => ({
+      src:pair[i].video_url,poster:task.keyframes[0][frameKeys[i]],meta:`1080p · ${fixed(pair[i].mp4_mib)} MiB`
+    })));
+  }
+  stagePlayer.load(['no_skill','v3'].map(side => {
+    const src = c.video_urls[side], v = c.video_meta?.[side];
+    const meta = c.video_layout === 'dual_local' ? `${webSpec(v)} · ${fixed(v.size_mib)} MiB` : isHF(src) ? 'HF CDN' : '';
+    return {src,poster:c.posters?.[side],meta};
+  }));
 }
 function renderSingleStage(c) {
   const v = c.video_meta, solo = !currentReel && (!c.is_paired || c.video_layout === 'solo_v3_only');
+  const src = c.web_video ?? c.video_urls?.v3;
   const label = solo ? '<b class="v3">Solo V3 · with-skill</b>' : c.video_layout === 'side_by_side_3pane' ?
     '<b class="c">A · no-skill</b> | B · previous | <b class="v3">C · V3</b>' :
     '<b class="c">Left · no-skill</b> | <b class="v3">Right · V3</b>';
   const hasSize = v && [v.width,v.height].every(n => Number.isFinite(n) && n > 0);
-  const meta = v ? `${hasSize ? v.width+'×'+v.height+' · ' : ''}${num(v.duration_s)}s · ${num(v.fps)} fps · ${fixed(v.size_mib)} MiB` : 'HF CDN';
-  html('#team-player',`<div class="row pane-bar"><span>${label}</span>${chip(meta)}</div>
+  const meta = v ? `${hasSize ? v.width+'×'+v.height+' · ' : ''}${num(v.duration_s)}s · ${num(v.fps)} fps · ${fixed(v.size_mib)} MiB` : isHF(src) ? 'HF CDN' : '';
+  html('#team-player',`<div class="row pane-bar"><span>${label}</span>${meta ? chip(meta) : ''}</div>
     <video id="team-stage-video" data-testid="team-stage-video" aria-label="${esc(c.title ?? c.id)}" controls playsinline preload="metadata"></video>
     <div class="pair-status" role="status"></div>`);
   const video = $('#team-stage-video');
   if (hasSize) video.style.aspectRatio = v.width+'/'+v.height;
   setMedia(video,c.poster,'poster');
-  setMedia(video,c.web_video ?? c.video_urls?.v3);
+  setMedia(video,src);
   const stop = () => { video.pause(); releasePlayback(video); };
   video.onplay = () => {
     if (video.paused || !video.isConnected || document.hidden || workspace !== 'team') return stop();
@@ -1625,10 +1679,18 @@ function renderSingleStage(c) {
 }
 function caseLinks(c) {
   const drive = c.drive_links, hf = c.video_urls;
+  const driveLabel = c.video_layout === 'dual_local' ? 'Drive 1080p60' : 'Drive';
   return link(c.github_url,'GitHub source code','code') + link(c.drive_video_url,'Drive original','files') +
-    (drive ? link(drive.compare,'Drive comparison','files')+link(drive.no_skill,'Drive no-skill')+link(drive.v3,'Drive V3') : '') +
-    (hf ? link(hf.no_skill,'HF no-skill MP4')+link(hf.v3,'HF V3 MP4') : '') +
+    (drive ? link(drive.compare,'Drive comparison','files')+link(drive.no_skill,driveLabel+' no-skill')+link(drive.v3,driveLabel+' V3') : '') +
+    (isHF(hf?.no_skill) ? link(hf.no_skill,'HF no-skill MP4') : '') + (isHF(hf?.v3) ? link(hf.v3,'HF V3 MP4') : '') +
     (hf?.external_original_4k ? '<a href="#team-featured">Compare with the original 4K ↑</a>' : '');
+}
+function streamTags(c) {
+  if (c.video_layout === 'dual_local') {
+    const {no_skill,v3} = c.video_meta;
+    return chip(webSpec(v3),'c')+chip(`${fixed(no_skill.size_mib)} + ${fixed(v3.size_mib)} MiB`);
+  }
+  return Object.values(c.video_urls ?? {}).some(isHF) ? chip('HF CDN','c') : '';
 }
 function stopStage() {
   stagePlayer?.stop();
@@ -1673,16 +1735,21 @@ function showCase(item,reel = null) {
   const {c,tag,task,model,title} = item;
   html('#case-title',`${esc(title)} <small class="mono">${esc(c.id)}</small>`);
   html('#case-info',`<div class="group">${chip(esc(tag),'c')}${chip(esc(model))}${chip(esc(c.engine))}
-    ${c.is_repo_port ? chip('Repo port','warn') : ''}${c.video_urls ? chip('HF CDN','c') : ''}</div>
+    ${c.is_repo_port ? chip('Repo port','warn') : ''}${streamTags(c)}</div>
     <div class="links">${caseLinks(c)}
       ${task ? '<button class="basic primary" id="inspect-gy" data-testid="open-gy-task">Open in gy 3-Way Deep Studio →</button>' : ''}</div>`);
   if (task) $('#inspect-gy').onclick = () => navigate(filmHash(item.taskIndex));
   if (task || c.video_urls?.no_skill) renderPairStage(item);
   else renderSingleStage(c);
   const note = (heading,body) => body ? `<div><h4>${heading}</h4><p>${rich(body)}</p></div>` : '';
+  const method = c.member === 'tianhe' ? team.members.tianhe : null;
+  // Keep the check and outcome, omitting the parenthetical implementation details.
+  const passNote = method?.pass_note?.replace(/ \([^()]+\); all /,'. All ');
   html('#case-notes',`<p class="prompt"><b>Prompt</b> ${rich(c.prompt_excerpt)}</p>`+
     note('Author visual critique · st',c.visual_critique)+note('Determinism',c.determinism_note)+
-    note('Verification',team.members.ys.subsets[c.subset]?.verify_note));
+    note('Verification',team.members.ys.subsets[c.subset]?.verify_note)+
+    note('Re-render verification',passNote)+
+    note('API pricing · USD',method?.pricing_note));
 }
 function inspectCase(uid) {
   const item = teamCases.find(x => x.c.uid === uid);
@@ -1701,11 +1768,12 @@ function renderCards() {
   more.setAttribute('aria-expanded',expandedCards);
   const cards = expandedCards ? ordered : ordered.slice(0,cardLimit);
   html('#team-cards',cards.map(({c,poster,tag,title,metrics:m,family}) => {
-    const preview = poster ? `<img loading="lazy" alt="" src="${esc(mediaUrl(poster))}">` :
-      `<span class="hf-preview">${icon('film')}${esc(c.engine)}<small>HF CDN · ${tokens(m.code.right)} tokens</small></span>`;
+    const thumb = mediaUrl(poster);
+    const preview = thumb ? `<img loading="lazy" alt="" src="${esc(thumb)}">` :
+      `<span class="hf-preview">${icon('film')}${esc(c.engine)}<small>${isHF(c.video_urls?.v3) ? 'HF CDN · ' : ''}${tokens(m.code.right)} tokens</small></span>`;
     return `<button class="panel case-card" data-case="${esc(c.uid)}" title="${esc(c.uid)}">
       ${preview}<strong>${esc(title)}</strong><span>${esc(tag)} · ${family === 'astra' ? 'Astra' : 'Fable'}</span>
-      <span>${c.is_paired ? 'Code '+percent(m.code.percent) : 'V3 only'} · ${money(m.cost.right)}${m.shared ? ' group' : c.cost_usd?.estimated_v3 ? ' est.' : ''}</span></button>`;
+      <span>${c.is_paired ? 'Code '+percent(m.code.percent) : 'V3 only'} · ${money(m.cost.right)}${m.shared ? ' group' : c.member === 'tianhe' ? ' API est.' : c.cost_usd?.estimated_v3 ? ' est.' : ''}</span></button>`;
   }).join(''));
 }
 function sortedCases() {
@@ -1838,11 +1906,11 @@ function initExplorer() {
 function initTeam() {
   const {members,source,team_overview:summary} = team;
   featuredPair = team.featured_showcases[0];
-  teamCases = [members.weian,members.st,members.ys.subsets.testset10,members.ys.subsets.regen27,members.gy]
+  teamCases = [members.weian,members.st,members.ys.subsets.testset10,members.ys.subsets.regen27,members.gy,members.tianhe]
     .flatMap(g => g.cases).filter(c => c.member !== 'gy' || tasks.some(t => t.id === c.id)).map(normalizeCase);
   const count = teamCases.length, pairedCount = teamCases.filter(x => x.c.is_paired).length;
-  $('#team-count').textContent = count+'+ Cases';
-  $('#team-summary').textContent = `${summary.uploaded_members} uploaded tracks · ${count} experiment cases · ${pairedCount} paired · ${summary.featured_paired_showcases} featured 4K pair · ${summary.pending_members} pending`;
+  $('#team-count').textContent = count+' Cases';
+  $('#team-summary').textContent = `${summary.uploaded_members} UPLOADED TRACKS · ${count} EXPERIMENT CASES · ${pairedCount} PAIRED · ${summary.featured_paired_showcases} FEATURED 4K PAIR · ${summary.pending_members} PENDING`;
   html('#team-sources',link(source.repo_url,source.branch,'code')+link(source.skill_url,'V3 Skill · '+source.skill_commit)+link(source.team_drive_url,'Team Drive','files'));
   html('#pending',Object.values(members).filter(m => m.status === 'pending').map(m =>
     link(m.drive_folder_url,m.id+' · Pending Upload')).join(''));

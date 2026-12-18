@@ -1,10 +1,10 @@
 {
   "schema_version": "1.0-team-v3",
-  "generated_at_utc": "2026-12-18T12:10:17Z",
+  "generated_at_utc": "2026-12-18T13:19:44Z",
   "source": {
     "repo_url": "https://github.com/WeianMao/nanolize/tree/code2video-skills-v3-results",
     "branch": "code2video-skills-v3-results",
-    "commit": "197da1c",
+    "commit": "6c869a4c",
     "skill_version": "code2video-skills-v3",
     "skill_commit": "6f763891",
     "skill_url": "https://github.com/WeianMao/nanolize/tree/6f763891c7619b5fee27f8cfec550627a630ab14/skills/nano-code2video",
@@ -19,21 +19,23 @@
     "st_short_mp4_mib": 13.02,
     "featured_mp4_count": 2,
     "featured_mp4_mib": 33.86,
-    "total_mp4_count": 48,
-    "poster_webp_count": 48,
-    "poster_webp_mib": 1.09,
-    "total_team_media_mib": 205.08,
-    "budget_limit_mib": 220.0,
+    "tianhe_mp4_count": 20,
+    "tianhe_mp4_mib": 86.0,
+    "total_mp4_count": 68,
+    "poster_webp_count": 68,
+    "poster_webp_mib": 1.95,
+    "total_team_media_mib": 291.95,
+    "budget_limit_mib": 310.0,
     "max_single_file": "featured/yuanmingyuan__orig_1080p.mp4",
     "max_single_file_mib": 17.36,
     "max_single_limit_mib": 20.0,
     "ys_streaming_host": "Hugging Face CDN (0 MiB GitHub Pages footprint; Yuanmingyuan 4K originals also on HF CDN)"
   },
   "team_overview": {
-    "uploaded_members": 4,
-    "pending_members": 2,
-    "total_experiment_cases": 87,
-    "total_paired_cases": 60,
+    "uploaded_members": 5,
+    "pending_members": 1,
+    "total_experiment_cases": 97,
+    "total_paired_cases": 70,
     "featured_paired_showcases": 1,
     "member_index": [
       {
@@ -129,10 +131,18 @@
       },
       {
         "id": "tianhe",
-        "status": "pending",
-        "cases": 0,
-        "paired_cases": 0,
-        "drive_folder_url": "https://drive.google.com/drive/folders/1NtOwKnTXaVjcVtWJDoBk4_qrlg7nEFLL"
+        "status": "uploaded",
+        "models": [
+          "GPT-6.3 Astra (xhigh)"
+        ],
+        "cases": 10,
+        "paired_cases": 10,
+        "pass_rate": "10/10 → 10/10",
+        "code_tokens_delta_pct": -35.7,
+        "session_tokens_delta_pct": -78.3,
+        "cost_usd_delta_pct": -55.3,
+        "cost_usd_total_delta_pct": -54.9,
+        "media_host": "github_pages_team_media"
       },
       {
         "id": "yukang",
@@ -8199,12 +8209,1768 @@
     "tianhe": {
       "id": "tianhe",
       "name": "tianhe",
-      "status": "pending",
-      "total_cases": 0,
-      "paired_cases": 0,
-      "github_url": "https://github.com/WeianMao/nanolize/tree/code2video-skills-v3-results",
+      "status": "uploaded",
+      "models": [
+        "GPT-6.3 Astra (xhigh)"
+      ],
+      "harness": "codex",
+      "total_cases": 10,
+      "paired_cases": 10,
+      "github_url": "https://github.com/WeianMao/nanolize/tree/code2video-skills-v3-results/tianhe",
       "drive_folder_url": "https://drive.google.com/drive/folders/1NtOwKnTXaVjcVtWJDoBk4_qrlg7nEFLL",
-      "cases": []
+      "pricing_note": "API-priced estimate at official gpt-6.3-astra standard tier ($8.00/M uncached input, $0.40/M cached read, $40.00/M output; session-aggregate usage only, not actual invoice; per-call mean input context 31.7k–80.7k across all 20 sessions).",
+      "pass_note": "Re-rendered on Linux NVIDIA H100 from committed source (bash render.sh with zero source edits; Chromium + ANGLE gl-egl wrapper on headless H100); all 20/20 passed H.264 1080p60 24.0s (1,440 frames) + 44.1 kHz stereo AAC media spec check (non-blind, no independent visual score).",
+      "render_note": "All 10 with-skill cases share a clean 4-file structure (scene.js, capture.cjs, audio.py, render.sh; capture.cjs identical across all 10 pairs) vs 5–11 files for no-skill; H100 render.sh wall time dropped 7.65x (498.7s → 65.2s mean).",
+      "summary": {
+        "n": 10,
+        "pass_no_skill": 10,
+        "pass_v3": 10,
+        "code_tokens": {
+          "mean_no_skill": 23970.6,
+          "mean_v3": 15429.5,
+          "total_no_skill": 239706,
+          "total_v3": 154295,
+          "delta": -85411,
+          "total_delta_pct": -35.6,
+          "gmean_delta_pct": -35.7
+        },
+        "session_tokens": {
+          "mean_no_skill": 5273543.4,
+          "mean_v3": 1177073.3,
+          "total_no_skill": 52735434,
+          "total_v3": 11770733,
+          "delta": -40964701,
+          "total_delta_pct": -77.7,
+          "gmean_delta_pct": -78.3
+        },
+        "output_tokens": {
+          "mean_no_skill": 39220.8,
+          "mean_v3": 28964.1,
+          "total_no_skill": 392208,
+          "total_v3": 289641,
+          "delta": -102567,
+          "total_delta_pct": -26.2,
+          "gmean_delta_pct": -26.6
+        },
+        "cost_usd": {
+          "mean_no_skill": 4.4511,
+          "mean_v3": 2.0063,
+          "total_no_skill": 44.511,
+          "total_v3": 20.063,
+          "delta": -24.448,
+          "total_delta_pct": -54.9,
+          "gmean_delta_pct": -55.3
+        },
+        "calls": {
+          "mean_no_skill": 71.5,
+          "mean_v3": 27.3,
+          "total_no_skill": 715,
+          "total_v3": 273,
+          "delta": -442,
+          "total_delta_pct": -61.8,
+          "gmean_delta_pct": -62.5
+        },
+        "wall_min": {
+          "mean_no_skill": 28.09,
+          "mean_v3": 15.69,
+          "total_no_skill": 280.9,
+          "total_v3": 156.95,
+          "delta": -123.95,
+          "total_delta_pct": -44.1,
+          "gmean_delta_pct": -44.6
+        },
+        "render_s": {
+          "mean_no_skill": 498.7,
+          "mean_v3": 65.2,
+          "total_no_skill": 4986.8,
+          "total_v3": 651.5,
+          "delta": -4335.3,
+          "total_delta_pct": -86.9,
+          "gmean_delta_pct": -86.5,
+          "speedup_ratio": 7.65
+        },
+        "src_files": {
+          "mean_no_skill": 7.3,
+          "mean_v3": 4.0,
+          "total_no_skill": 73,
+          "total_v3": 40,
+          "delta": -33,
+          "total_delta_pct": -45.2,
+          "gmean_delta_pct": -43.6
+        }
+      },
+      "cases": [
+        {
+          "uid": "tianhe/pair-01-dyson-sphere",
+          "id": "pair-01-dyson-sphere",
+          "title": "Dyson Sphere",
+          "title_zh": "戴森星环",
+          "display_title": "Dyson Sphere · 《戴森星环》",
+          "member": "tianhe",
+          "model": "gpt-6.3-astra",
+          "model_label": "GPT-6.3 Astra (xhigh)",
+          "harness": "codex",
+          "engine": "Three.js + WebGL",
+          "duration_s": 24.0,
+          "source_resolution": "1920x1080@60",
+          "is_paired": true,
+          "both_passed": true,
+          "pass_no_skill": true,
+          "pass_v3": true,
+          "pass_type": "rerender_spec",
+          "cost_estimated": true,
+          "left_label": "no-skill",
+          "right_label": "v3 (with-skill)",
+          "video_layout": "dual_local",
+          "code_tokens_left": 20788,
+          "code_tokens_right": 12847,
+          "code_tokens_delta": -7941,
+          "code_tokens_delta_pct": -38.2,
+          "cost_usd_left": 3.9024,
+          "cost_usd_right": 1.5913,
+          "cost_usd_delta": -2.3111,
+          "cost_usd_delta_pct": -59.22,
+          "session_tokens_left": 4601639,
+          "session_tokens_right": 912944,
+          "session_tokens_delta": -3688695,
+          "session_tokens_delta_pct": -80.16,
+          "code_tokens": {
+            "no_skill": 20788,
+            "v3": 12847,
+            "delta": -7941,
+            "delta_pct": -38.2
+          },
+          "session_tokens": {
+            "no_skill": 4601639,
+            "v3": 912944,
+            "delta": -3688695,
+            "delta_pct": -80.16,
+            "fresh_no_skill": 98565,
+            "fresh_v3": 41563,
+            "cached_no_skill": 4469925,
+            "cached_v3": 848395,
+            "net_no_skill": 131714,
+            "net_v3": 64549
+          },
+          "cost_usd": {
+            "no_skill": 3.9024,
+            "v3": 1.5913,
+            "delta": -2.3111,
+            "delta_pct": -59.22,
+            "estimated_no_skill": true,
+            "estimated_v3": true
+          },
+          "output_tokens": {
+            "no_skill": 33149,
+            "v3": 22986,
+            "delta": -10163,
+            "delta_pct": -30.66
+          },
+          "calls": {
+            "no_skill": 66,
+            "v3": 25,
+            "delta": -41,
+            "delta_pct": -62.12
+          },
+          "src_files": {
+            "no_skill": 11,
+            "v3": 4,
+            "delta": -7,
+            "delta_pct": -63.64
+          },
+          "wall_min": {
+            "no_skill": 26.61,
+            "v3": 11.92,
+            "wall_s_no_skill": 1596.7,
+            "wall_s_v3": 715.0,
+            "delta": -14.7,
+            "delta_pct": -55.22
+          },
+          "render_s": {
+            "no_skill": 499.6,
+            "v3": 64.7,
+            "delta": -434.9,
+            "delta_pct": -87.05,
+            "speedup_ratio": 7.72,
+            "raw_mp4_mb_no_skill": 201.4,
+            "raw_mp4_mb_v3": 270.8,
+            "gpu": "NVIDIA H100 80GB HBM3"
+          },
+          "audio_rms_dbfs": {
+            "no_skill": -14.76,
+            "v3": -10.51
+          },
+          "audio_peak_dbfs": {
+            "no_skill": -2.13,
+            "v3": -0.98
+          },
+          "render_note": null,
+          "render_check": {
+            "no_skill": {
+              "near_black_frames": 0,
+              "frames_identical_to_previous": 0,
+              "note": null
+            },
+            "v3": {
+              "near_black_frames": 0,
+              "frames_identical_to_previous": 0,
+              "note": null
+            }
+          },
+          "prompt_excerpt": "《戴森星环》0–6 秒贴近恒星日冕表面翻涌的炽白金红等离子弧，镜头穿梭于巨型黑曜石六边形集能帆板阵列缝隙；6–12 秒急剧加速拉升，万千发光集能环带在太阳四周展开层叠同心轨道、金色能量光束汇入赤道枢纽塔；12–18 秒侧穿旋转中的巨型引力环通道，逆光日珥与恒星尘埃划过金属桁架；18–24 秒拉远至星系尺度俯瞰整颗被几何星环半包裹的璀璨恒星与银河背景。炽金、黑曜石金属、蓝白能量弧与低频脉冲史诗管弦配乐。",
+          "github_url": "https://github.com/WeianMao/nanolize/tree/code2video-skills-v3-results/tianhe/pair-01-dyson-sphere",
+          "drive_links": {
+            "no_skill": "https://drive.google.com/file/d/1ZnW17rlFyV7-xxfoGAVlWCLxhQRJfIRX/view",
+            "v3": "https://drive.google.com/file/d/1txkn2V2_nl76FkMWj0EYRvvFzgarBYk7/view"
+          },
+          "video_urls": {
+            "no_skill": "./media/team/tianhe/pair-01-dyson-sphere__no-skill.mp4",
+            "v3": "./media/team/tianhe/pair-01-dyson-sphere__with-skill.mp4"
+          },
+          "posters": {
+            "no_skill": "./media/team/posters/tianhe/pair-01-dyson-sphere__no-skill.webp",
+            "v3": "./media/team/posters/tianhe/pair-01-dyson-sphere__with-skill.webp"
+          },
+          "poster": "./media/team/posters/tianhe/pair-01-dyson-sphere__with-skill.webp",
+          "video_meta": {
+            "no_skill": {
+              "width": 1280,
+              "height": 720,
+              "fps": 30.0,
+              "duration_s": 24.0,
+              "video_codec": "h264",
+              "pix_fmt": "yuv420p",
+              "audio_codec": "aac",
+              "audio_sample_rate": 44100,
+              "audio_channels": 2,
+              "moov_front": true,
+              "moov_offset": 32,
+              "size_bytes": 4520328,
+              "size_mib": 4.31,
+              "video_bitrate_mbps": 1.4
+            },
+            "v3": {
+              "width": 1280,
+              "height": 720,
+              "fps": 30.0,
+              "duration_s": 24.0,
+              "video_codec": "h264",
+              "pix_fmt": "yuv420p",
+              "audio_codec": "aac",
+              "audio_sample_rate": 44100,
+              "audio_channels": 2,
+              "moov_front": true,
+              "moov_offset": 32,
+              "size_bytes": 4517797,
+              "size_mib": 4.31,
+              "video_bitrate_mbps": 1.4
+            }
+          }
+        },
+        {
+          "uid": "tianhe/pair-02-sky-cathedral",
+          "id": "pair-02-sky-cathedral",
+          "title": "Sky Cathedral",
+          "title_zh": "云巅圣殿",
+          "display_title": "Sky Cathedral · 《云巅圣殿》",
+          "member": "tianhe",
+          "model": "gpt-6.3-astra",
+          "model_label": "GPT-6.3 Astra (xhigh)",
+          "harness": "codex",
+          "engine": "Three.js + WebGL",
+          "duration_s": 24.0,
+          "source_resolution": "1920x1080@60",
+          "is_paired": true,
+          "both_passed": true,
+          "pass_no_skill": true,
+          "pass_v3": true,
+          "pass_type": "rerender_spec",
+          "cost_estimated": true,
+          "left_label": "no-skill",
+          "right_label": "v3 (with-skill)",
+          "video_layout": "dual_local",
+          "code_tokens_left": 26677,
+          "code_tokens_right": 18034,
+          "code_tokens_delta": -8643,
+          "code_tokens_delta_pct": -32.4,
+          "cost_usd_left": 4.9511,
+          "cost_usd_right": 2.2231,
+          "cost_usd_delta": -2.7281,
+          "cost_usd_delta_pct": -55.1,
+          "session_tokens_left": 5775518,
+          "session_tokens_right": 1264396,
+          "session_tokens_delta": -4511122,
+          "session_tokens_delta_pct": -78.11,
+          "code_tokens": {
+            "no_skill": 26677,
+            "v3": 18034,
+            "delta": -8643,
+            "delta_pct": -32.4
+          },
+          "session_tokens": {
+            "no_skill": 5775518,
+            "v3": 1264396,
+            "delta": -4511122,
+            "delta_pct": -78.11,
+            "fresh_no_skill": 114779,
+            "fresh_v3": 53412,
+            "cached_no_skill": 5616077,
+            "cached_v3": 1177868,
+            "net_no_skill": 159441,
+            "net_v3": 86528
+          },
+          "cost_usd": {
+            "no_skill": 4.9511,
+            "v3": 2.2231,
+            "delta": -2.7281,
+            "delta_pct": -55.1,
+            "estimated_no_skill": true,
+            "estimated_v3": true
+          },
+          "output_tokens": {
+            "no_skill": 44662,
+            "v3": 33116,
+            "delta": -11546,
+            "delta_pct": -25.85
+          },
+          "calls": {
+            "no_skill": 77,
+            "v3": 28,
+            "delta": -49,
+            "delta_pct": -63.64
+          },
+          "src_files": {
+            "no_skill": 6,
+            "v3": 4,
+            "delta": -2,
+            "delta_pct": -33.33
+          },
+          "wall_min": {
+            "no_skill": 31.92,
+            "v3": 17.44,
+            "wall_s_no_skill": 1914.9,
+            "wall_s_v3": 1046.4,
+            "delta": -14.47,
+            "delta_pct": -45.35
+          },
+          "render_s": {
+            "no_skill": 538.1,
+            "v3": 74.5,
+            "delta": -463.6,
+            "delta_pct": -86.15,
+            "speedup_ratio": 7.22,
+            "raw_mp4_mb_no_skill": 98.5,
+            "raw_mp4_mb_v3": 118.7,
+            "gpu": "NVIDIA H100 80GB HBM3"
+          },
+          "audio_rms_dbfs": {
+            "no_skill": -15.77,
+            "v3": -14.07
+          },
+          "audio_peak_dbfs": {
+            "no_skill": -1.78,
+            "v3": -1.32
+          },
+          "render_note": null,
+          "render_check": {
+            "no_skill": {
+              "near_black_frames": 0,
+              "frames_identical_to_previous": 0,
+              "note": null
+            },
+            "v3": {
+              "near_black_frames": 0,
+              "frames_identical_to_previous": 0,
+              "note": null
+            }
+          },
+          "prompt_excerpt": "《云巅圣殿》0–6 秒从电闪雷鸣的翻滚积雨云层中破云冲出，飞扶壁与玫瑰彩窗在冷蓝雷光中惊鸿一现；6–12 秒紧贴湿润白大理石尖塔与飞檐急速盘旋爬升，金色太阳光束骤然刺破云海洒满哥特石雕；12–18 秒穿过悬空拱桥与高耸主殿玫瑰窗，万道彩虹色光柱在尘雾中交织成光的穹顶；18–24 秒抬升至云海之上回望整座漂浮在万丈金云之上的宏伟天空大教堂。冷蓝暴风转炽金圣光、彩窗焦散与管风琴合唱弦乐配乐。",
+          "github_url": "https://github.com/WeianMao/nanolize/tree/code2video-skills-v3-results/tianhe/pair-02-sky-cathedral",
+          "drive_links": {
+            "no_skill": "https://drive.google.com/file/d/1ExTLPdteDdqqd0LSpxyqGIG4oKHxURHZ/view",
+            "v3": "https://drive.google.com/file/d/1JubXQoR7G83Ko24lToEshRm7GThX4eP8/view"
+          },
+          "video_urls": {
+            "no_skill": "./media/team/tianhe/pair-02-sky-cathedral__no-skill.mp4",
+            "v3": "./media/team/tianhe/pair-02-sky-cathedral__with-skill.mp4"
+          },
+          "posters": {
+            "no_skill": "./media/team/posters/tianhe/pair-02-sky-cathedral__no-skill.webp",
+            "v3": "./media/team/posters/tianhe/pair-02-sky-cathedral__with-skill.webp"
+          },
+          "poster": "./media/team/posters/tianhe/pair-02-sky-cathedral__with-skill.webp",
+          "video_meta": {
+            "no_skill": {
+              "width": 1280,
+              "height": 720,
+              "fps": 30.0,
+              "duration_s": 24.0,
+              "video_codec": "h264",
+              "pix_fmt": "yuv420p",
+              "audio_codec": "aac",
+              "audio_sample_rate": 44100,
+              "audio_channels": 2,
+              "moov_front": true,
+              "moov_offset": 32,
+              "size_bytes": 4515022,
+              "size_mib": 4.31,
+              "video_bitrate_mbps": 1.4
+            },
+            "v3": {
+              "width": 1280,
+              "height": 720,
+              "fps": 30.0,
+              "duration_s": 24.0,
+              "video_codec": "h264",
+              "pix_fmt": "yuv420p",
+              "audio_codec": "aac",
+              "audio_sample_rate": 44100,
+              "audio_channels": 2,
+              "moov_front": true,
+              "moov_offset": 32,
+              "size_bytes": 4446099,
+              "size_mib": 4.24,
+              "video_bitrate_mbps": 1.38
+            }
+          }
+        },
+        {
+          "uid": "tianhe/pair-03-bioluminescent-cavern",
+          "id": "pair-03-bioluminescent-cavern",
+          "title": "Bioluminescent Cavern",
+          "title_zh": "晶渊秘境",
+          "display_title": "Bioluminescent Cavern · 《晶渊秘境》",
+          "member": "tianhe",
+          "model": "gpt-6.3-astra",
+          "model_label": "GPT-6.3 Astra (xhigh)",
+          "harness": "codex",
+          "engine": "Three.js + WebGL",
+          "duration_s": 24.0,
+          "source_resolution": "1920x1080@60",
+          "is_paired": true,
+          "both_passed": true,
+          "pass_no_skill": true,
+          "pass_v3": true,
+          "pass_type": "rerender_spec",
+          "cost_estimated": true,
+          "left_label": "no-skill",
+          "right_label": "v3 (with-skill)",
+          "video_layout": "dual_local",
+          "code_tokens_left": 21836,
+          "code_tokens_right": 15687,
+          "code_tokens_delta": -6149,
+          "code_tokens_delta_pct": -28.16,
+          "cost_usd_left": 4.8606,
+          "cost_usd_right": 2.3223,
+          "cost_usd_delta": -2.5383,
+          "cost_usd_delta_pct": -52.22,
+          "session_tokens_left": 6181706,
+          "session_tokens_right": 1505217,
+          "session_tokens_delta": -4676489,
+          "session_tokens_delta_pct": -75.65,
+          "code_tokens": {
+            "no_skill": 21836,
+            "v3": 15687,
+            "delta": -6149,
+            "delta_pct": -28.16
+          },
+          "session_tokens": {
+            "no_skill": 6181706,
+            "v3": 1505217,
+            "delta": -4676489,
+            "delta_pct": -75.65,
+            "fresh_no_skill": 118387,
+            "fresh_v3": 57608,
+            "cached_no_skill": 6025739,
+            "cached_v3": 1415226,
+            "net_no_skill": 155967,
+            "net_v3": 89991
+          },
+          "cost_usd": {
+            "no_skill": 4.8606,
+            "v3": 2.3223,
+            "delta": -2.5383,
+            "delta_pct": -52.22,
+            "estimated_no_skill": true,
+            "estimated_v3": true
+          },
+          "output_tokens": {
+            "no_skill": 37580,
+            "v3": 32383,
+            "delta": -5197,
+            "delta_pct": -13.83
+          },
+          "calls": {
+            "no_skill": 78,
+            "v3": 33,
+            "delta": -45,
+            "delta_pct": -57.69
+          },
+          "src_files": {
+            "no_skill": 8,
+            "v3": 4,
+            "delta": -4,
+            "delta_pct": -50.0
+          },
+          "wall_min": {
+            "no_skill": 27.24,
+            "v3": 17.11,
+            "wall_s_no_skill": 1634.3,
+            "wall_s_v3": 1026.4,
+            "delta": -10.13,
+            "delta_pct": -37.2
+          },
+          "render_s": {
+            "no_skill": 500.8,
+            "v3": 99.7,
+            "delta": -401.1,
+            "delta_pct": -80.09,
+            "speedup_ratio": 5.02,
+            "raw_mp4_mb_no_skill": 147.5,
+            "raw_mp4_mb_v3": 203.9,
+            "gpu": "NVIDIA H100 80GB HBM3"
+          },
+          "audio_rms_dbfs": {
+            "no_skill": -15.55,
+            "v3": -12.72
+          },
+          "audio_peak_dbfs": {
+            "no_skill": -1.94,
+            "v3": -1.28
+          },
+          "render_note": null,
+          "render_check": {
+            "no_skill": {
+              "near_black_frames": 0,
+              "frames_identical_to_previous": 0,
+              "note": null
+            },
+            "v3": {
+              "near_black_frames": 0,
+              "frames_identical_to_previous": 0,
+              "note": null
+            }
+          },
+          "prompt_excerpt": "《晶渊秘境》0–6 秒低机位贴着镜面般漆黑的地下暗河滑行，两岸巨型半透明紫晶与青蓝荧光晶簇倒映水中；6–12 秒绕过倒垂的发光石钟乳森林，一道百米高地下瀑布从天坑倾泻而下，激起带荧光的水雾微粒；12–18 秒穿入洞窟核心，一株发光水晶巨树根系缠绕岩壁、顶部天窗射下一束冷白月光穿透水汽；18–24 秒拉远至洞顶俯瞰整座深邃璀璨的地下宝石世界与星点暗河。深紫、电青、冰白光柱与空灵水滴竖琴配乐。",
+          "github_url": "https://github.com/WeianMao/nanolize/tree/code2video-skills-v3-results/tianhe/pair-03-bioluminescent-cavern",
+          "drive_links": {
+            "no_skill": "https://drive.google.com/file/d/1Ez765YD-0umS6GRIWYaQdiL8dJfpDvUA/view",
+            "v3": "https://drive.google.com/file/d/1XeU6Om0lNBwlr0U6Ebtw54L45SirJfJ5/view"
+          },
+          "video_urls": {
+            "no_skill": "./media/team/tianhe/pair-03-bioluminescent-cavern__no-skill.mp4",
+            "v3": "./media/team/tianhe/pair-03-bioluminescent-cavern__with-skill.mp4"
+          },
+          "posters": {
+            "no_skill": "./media/team/posters/tianhe/pair-03-bioluminescent-cavern__no-skill.webp",
+            "v3": "./media/team/posters/tianhe/pair-03-bioluminescent-cavern__with-skill.webp"
+          },
+          "poster": "./media/team/posters/tianhe/pair-03-bioluminescent-cavern__with-skill.webp",
+          "video_meta": {
+            "no_skill": {
+              "width": 1280,
+              "height": 720,
+              "fps": 30.0,
+              "duration_s": 24.0,
+              "video_codec": "h264",
+              "pix_fmt": "yuv420p",
+              "audio_codec": "aac",
+              "audio_sample_rate": 44100,
+              "audio_channels": 2,
+              "moov_front": true,
+              "moov_offset": 32,
+              "size_bytes": 4524171,
+              "size_mib": 4.31,
+              "video_bitrate_mbps": 1.4
+            },
+            "v3": {
+              "width": 1280,
+              "height": 720,
+              "fps": 30.0,
+              "duration_s": 24.0,
+              "video_codec": "h264",
+              "pix_fmt": "yuv420p",
+              "audio_codec": "aac",
+              "audio_sample_rate": 44100,
+              "audio_channels": 2,
+              "moov_front": true,
+              "moov_offset": 32,
+              "size_bytes": 4508034,
+              "size_mib": 4.3,
+              "video_bitrate_mbps": 1.4
+            }
+          }
+        },
+        {
+          "uid": "tianhe/pair-04-samurai-storm",
+          "id": "pair-04-samurai-storm",
+          "title": "Samurai Storm",
+          "title_zh": "雷雨天守",
+          "display_title": "Samurai Storm · 《雷雨天守》",
+          "member": "tianhe",
+          "model": "gpt-6.3-astra",
+          "model_label": "GPT-6.3 Astra (xhigh)",
+          "harness": "codex",
+          "engine": "Three.js + WebGL",
+          "duration_s": 24.0,
+          "source_resolution": "1920x1080@60",
+          "is_paired": true,
+          "both_passed": true,
+          "pass_no_skill": true,
+          "pass_v3": true,
+          "pass_type": "rerender_spec",
+          "cost_estimated": true,
+          "left_label": "no-skill",
+          "right_label": "v3 (with-skill)",
+          "video_layout": "dual_local",
+          "code_tokens_left": 25109,
+          "code_tokens_right": 17420,
+          "code_tokens_delta": -7689,
+          "code_tokens_delta_pct": -30.62,
+          "cost_usd_left": 3.577,
+          "cost_usd_right": 2.3743,
+          "cost_usd_delta": -1.2027,
+          "cost_usd_delta_pct": -33.62,
+          "session_tokens_left": 3675476,
+          "session_tokens_right": 1565655,
+          "session_tokens_delta": -2109821,
+          "session_tokens_delta_pct": -57.4,
+          "code_tokens": {
+            "no_skill": 25109,
+            "v3": 17420,
+            "delta": -7689,
+            "delta_pct": -30.62
+          },
+          "session_tokens": {
+            "no_skill": 3675476,
+            "v3": 1565655,
+            "delta": -2109821,
+            "delta_pct": -57.4,
+            "fresh_no_skill": 81156,
+            "fresh_v3": 58277,
+            "cached_no_skill": 3556694,
+            "cached_v3": 1474421,
+            "net_no_skill": 118782,
+            "net_v3": 91234
+          },
+          "cost_usd": {
+            "no_skill": 3.577,
+            "v3": 2.3743,
+            "delta": -1.2027,
+            "delta_pct": -33.62,
+            "estimated_no_skill": true,
+            "estimated_v3": true
+          },
+          "output_tokens": {
+            "no_skill": 37626,
+            "v3": 32957,
+            "delta": -4669,
+            "delta_pct": -12.41
+          },
+          "calls": {
+            "no_skill": 61,
+            "v3": 33,
+            "delta": -28,
+            "delta_pct": -45.9
+          },
+          "src_files": {
+            "no_skill": 5,
+            "v3": 4,
+            "delta": -1,
+            "delta_pct": -20.0
+          },
+          "wall_min": {
+            "no_skill": 25.72,
+            "v3": 18.98,
+            "wall_s_no_skill": 1543.2,
+            "wall_s_v3": 1138.8,
+            "delta": -6.74,
+            "delta_pct": -26.21
+          },
+          "render_s": {
+            "no_skill": 476.2,
+            "v3": 64.1,
+            "delta": -412.1,
+            "delta_pct": -86.54,
+            "speedup_ratio": 7.43,
+            "raw_mp4_mb_no_skill": 188.0,
+            "raw_mp4_mb_v3": 283.2,
+            "gpu": "NVIDIA H100 80GB HBM3"
+          },
+          "audio_rms_dbfs": {
+            "no_skill": -13.14,
+            "v3": -15.2
+          },
+          "audio_peak_dbfs": {
+            "no_skill": -2.33,
+            "v3": -2.37
+          },
+          "render_note": null,
+          "render_check": {
+            "no_skill": {
+              "near_black_frames": 0,
+              "frames_identical_to_previous": 0,
+              "note": null
+            },
+            "v3": {
+              "near_black_frames": 0,
+              "frames_identical_to_previous": 0,
+              "note": null
+            }
+          },
+          "prompt_excerpt": "《雷雨天守》0–6 秒暴雨倾盆的夜色中，贴近青瓦飞檐与疾驰飘飞的漫天樱瓣掠过黑漆木栏；6–12 秒一道巨型蓝白分叉闪电劈亮整座七层重檐天守阁与周围悬崖瀑布，雨滴在瞬间闪耀银光；12–18 秒镜头沿环山石垣与燃烧的朱红火炬阵高速环绕俯冲，火星、雨丝与花瓣在疾风中交织；18–24 秒拉远至云雾山巅俯瞰灯火通明、雷光缭绕的孤峰巨城。墨黑、猩红火炬、冷青雷电与太鼓尺八三味线配乐。",
+          "github_url": "https://github.com/WeianMao/nanolize/tree/code2video-skills-v3-results/tianhe/pair-04-samurai-storm",
+          "drive_links": {
+            "no_skill": "https://drive.google.com/file/d/1V0KuIYpx73pyW0QK3MOlH95ayhPP4LhL/view",
+            "v3": "https://drive.google.com/file/d/1q037DN2DqTIwp1SqE5sjS-weeuw-CuLL/view"
+          },
+          "video_urls": {
+            "no_skill": "./media/team/tianhe/pair-04-samurai-storm__no-skill.mp4",
+            "v3": "./media/team/tianhe/pair-04-samurai-storm__with-skill.mp4"
+          },
+          "posters": {
+            "no_skill": "./media/team/posters/tianhe/pair-04-samurai-storm__no-skill.webp",
+            "v3": "./media/team/posters/tianhe/pair-04-samurai-storm__with-skill.webp"
+          },
+          "poster": "./media/team/posters/tianhe/pair-04-samurai-storm__with-skill.webp",
+          "video_meta": {
+            "no_skill": {
+              "width": 1280,
+              "height": 720,
+              "fps": 30.0,
+              "duration_s": 24.0,
+              "video_codec": "h264",
+              "pix_fmt": "yuv420p",
+              "audio_codec": "aac",
+              "audio_sample_rate": 44100,
+              "audio_channels": 2,
+              "moov_front": true,
+              "moov_offset": 32,
+              "size_bytes": 4520219,
+              "size_mib": 4.31,
+              "video_bitrate_mbps": 1.4
+            },
+            "v3": {
+              "width": 1280,
+              "height": 720,
+              "fps": 30.0,
+              "duration_s": 24.0,
+              "video_codec": "h264",
+              "pix_fmt": "yuv420p",
+              "audio_codec": "aac",
+              "audio_sample_rate": 44100,
+              "audio_channels": 2,
+              "moov_front": true,
+              "moov_offset": 32,
+              "size_bytes": 4528980,
+              "size_mib": 4.32,
+              "video_bitrate_mbps": 1.4
+            }
+          }
+        },
+        {
+          "uid": "tianhe/pair-05-clockwork-ocean",
+          "id": "pair-05-clockwork-ocean",
+          "title": "Clockwork Ocean",
+          "title_zh": "海底机械城",
+          "display_title": "Clockwork Ocean · 《海底机械城》",
+          "member": "tianhe",
+          "model": "gpt-6.3-astra",
+          "model_label": "GPT-6.3 Astra (xhigh)",
+          "harness": "codex",
+          "engine": "Three.js + WebGL",
+          "duration_s": 24.0,
+          "source_resolution": "1920x1080@60",
+          "is_paired": true,
+          "both_passed": true,
+          "pass_no_skill": true,
+          "pass_v3": true,
+          "pass_type": "rerender_spec",
+          "cost_estimated": true,
+          "left_label": "no-skill",
+          "right_label": "v3 (with-skill)",
+          "video_layout": "dual_local",
+          "code_tokens_left": 26456,
+          "code_tokens_right": 17544,
+          "code_tokens_delta": -8912,
+          "code_tokens_delta_pct": -33.69,
+          "cost_usd_left": 3.9496,
+          "cost_usd_right": 2.5211,
+          "cost_usd_delta": -1.4285,
+          "cost_usd_delta_pct": -36.17,
+          "session_tokens_left": 4026617,
+          "session_tokens_right": 1728897,
+          "session_tokens_delta": -2297720,
+          "session_tokens_delta_pct": -57.06,
+          "code_tokens": {
+            "no_skill": 26456,
+            "v3": 17544,
+            "delta": -8912,
+            "delta_pct": -33.69
+          },
+          "session_tokens": {
+            "no_skill": 4026617,
+            "v3": 1728897,
+            "delta": -2297720,
+            "delta_pct": -57.06,
+            "fresh_no_skill": 97587,
+            "fresh_v3": 60694,
+            "cached_no_skill": 3888694,
+            "cached_v3": 1633651,
+            "net_no_skill": 137923,
+            "net_v3": 95246
+          },
+          "cost_usd": {
+            "no_skill": 3.9496,
+            "v3": 2.5211,
+            "delta": -1.4285,
+            "delta_pct": -36.17,
+            "estimated_no_skill": true,
+            "estimated_v3": true
+          },
+          "output_tokens": {
+            "no_skill": 40336,
+            "v3": 34552,
+            "delta": -5784,
+            "delta_pct": -14.34
+          },
+          "calls": {
+            "no_skill": 56,
+            "v3": 37,
+            "delta": -19,
+            "delta_pct": -33.93
+          },
+          "src_files": {
+            "no_skill": 6,
+            "v3": 4,
+            "delta": -2,
+            "delta_pct": -33.33
+          },
+          "wall_min": {
+            "no_skill": 25.55,
+            "v3": 18.66,
+            "wall_s_no_skill": 1532.9,
+            "wall_s_v3": 1119.4,
+            "delta": -6.89,
+            "delta_pct": -26.98
+          },
+          "render_s": {
+            "no_skill": 489.9,
+            "v3": 59.4,
+            "delta": -430.5,
+            "delta_pct": -87.88,
+            "speedup_ratio": 8.25,
+            "raw_mp4_mb_no_skill": 144.4,
+            "raw_mp4_mb_v3": 169.9,
+            "gpu": "NVIDIA H100 80GB HBM3"
+          },
+          "audio_rms_dbfs": {
+            "no_skill": -14.59,
+            "v3": -13.57
+          },
+          "audio_peak_dbfs": {
+            "no_skill": -1.65,
+            "v3": -1.4
+          },
+          "render_note": null,
+          "render_check": {
+            "no_skill": {
+              "near_black_frames": 0,
+              "frames_identical_to_previous": 0,
+              "note": null
+            },
+            "v3": {
+              "near_black_frames": 0,
+              "frames_identical_to_previous": 0,
+              "note": null
+            }
+          },
+          "prompt_excerpt": "《海底机械城》0–6 秒从幽蓝海底深处穿行于缓缓转动的巨型青铜水轮与气泡升腾的管道拱门；6–12 秒透过发光玻璃穹顶望见海底广场与穿行其间的发光黄铜潜水艇、机械魔鬼鱼编队；12–18 秒镜头穿入城市中央巨型发光水晶体动力核，层叠铜环与海流焦散在塔身流转；18–24 秒向海面拉升，阳光从上方波涛倾泻而下照亮整座沉没的黄金机械亚特兰蒂斯。深海青绿、暖铜金光与水下低鸣编钟配乐。",
+          "github_url": "https://github.com/WeianMao/nanolize/tree/code2video-skills-v3-results/tianhe/pair-05-clockwork-ocean",
+          "drive_links": {
+            "no_skill": "https://drive.google.com/file/d/1OKqwK4f3ngk7VUH7vUB74fRJ_3LqTgiQ/view",
+            "v3": "https://drive.google.com/file/d/1zEjX3PqKGGPjmdT-VHWv5hizQ9gvbxoj/view"
+          },
+          "video_urls": {
+            "no_skill": "./media/team/tianhe/pair-05-clockwork-ocean__no-skill.mp4",
+            "v3": "./media/team/tianhe/pair-05-clockwork-ocean__with-skill.mp4"
+          },
+          "posters": {
+            "no_skill": "./media/team/posters/tianhe/pair-05-clockwork-ocean__no-skill.webp",
+            "v3": "./media/team/posters/tianhe/pair-05-clockwork-ocean__with-skill.webp"
+          },
+          "poster": "./media/team/posters/tianhe/pair-05-clockwork-ocean__with-skill.webp",
+          "video_meta": {
+            "no_skill": {
+              "width": 1280,
+              "height": 720,
+              "fps": 30.0,
+              "duration_s": 24.0,
+              "video_codec": "h264",
+              "pix_fmt": "yuv420p",
+              "audio_codec": "aac",
+              "audio_sample_rate": 44100,
+              "audio_channels": 2,
+              "moov_front": true,
+              "moov_offset": 32,
+              "size_bytes": 4498362,
+              "size_mib": 4.29,
+              "video_bitrate_mbps": 1.39
+            },
+            "v3": {
+              "width": 1280,
+              "height": 720,
+              "fps": 30.0,
+              "duration_s": 24.0,
+              "video_codec": "h264",
+              "pix_fmt": "yuv420p",
+              "audio_codec": "aac",
+              "audio_sample_rate": 44100,
+              "audio_channels": 2,
+              "moov_front": true,
+              "moov_offset": 32,
+              "size_bytes": 4518428,
+              "size_mib": 4.31,
+              "video_bitrate_mbps": 1.4
+            }
+          }
+        },
+        {
+          "uid": "tianhe/pair-06-black-hole-horizon",
+          "id": "pair-06-black-hole-horizon",
+          "title": "Black Hole Horizon",
+          "title_zh": "视界之舞",
+          "display_title": "Black Hole Horizon · 《视界之舞》",
+          "member": "tianhe",
+          "model": "gpt-6.3-astra",
+          "model_label": "GPT-6.3 Astra (xhigh)",
+          "harness": "codex",
+          "engine": "Three.js + WebGL",
+          "duration_s": 24.0,
+          "source_resolution": "1920x1080@60",
+          "is_paired": true,
+          "both_passed": true,
+          "pass_no_skill": true,
+          "pass_v3": true,
+          "pass_type": "rerender_spec",
+          "cost_estimated": true,
+          "left_label": "no-skill",
+          "right_label": "v3 (with-skill)",
+          "video_layout": "dual_local",
+          "code_tokens_left": 14424,
+          "code_tokens_right": 9390,
+          "code_tokens_delta": -5034,
+          "code_tokens_delta_pct": -34.9,
+          "cost_usd_left": 3.3126,
+          "cost_usd_right": 1.2062,
+          "cost_usd_delta": -2.1064,
+          "cost_usd_delta_pct": -63.59,
+          "session_tokens_left": 3718834,
+          "session_tokens_right": 494561,
+          "session_tokens_delta": -3224273,
+          "session_tokens_delta_pct": -86.7,
+          "code_tokens": {
+            "no_skill": 14424,
+            "v3": 9390,
+            "delta": -5034,
+            "delta_pct": -34.9
+          },
+          "session_tokens": {
+            "no_skill": 3718834,
+            "v3": 494561,
+            "delta": -3224273,
+            "delta_pct": -86.7,
+            "fresh_no_skill": 87152,
+            "fresh_v3": 32402,
+            "cached_no_skill": 3602320,
+            "cached_v3": 442913,
+            "net_no_skill": 116514,
+            "net_v3": 51648
+          },
+          "cost_usd": {
+            "no_skill": 3.3126,
+            "v3": 1.2062,
+            "delta": -2.1064,
+            "delta_pct": -63.59,
+            "estimated_no_skill": true,
+            "estimated_v3": true
+          },
+          "output_tokens": {
+            "no_skill": 29362,
+            "v3": 19246,
+            "delta": -10116,
+            "delta_pct": -34.45
+          },
+          "calls": {
+            "no_skill": 58,
+            "v3": 15,
+            "delta": -43,
+            "delta_pct": -74.14
+          },
+          "src_files": {
+            "no_skill": 9,
+            "v3": 4,
+            "delta": -5,
+            "delta_pct": -55.56
+          },
+          "wall_min": {
+            "no_skill": 23.54,
+            "v3": 10.81,
+            "wall_s_no_skill": 1412.6,
+            "wall_s_v3": 648.5,
+            "delta": -12.73,
+            "delta_pct": -54.09
+          },
+          "render_s": {
+            "no_skill": 526.3,
+            "v3": 46.1,
+            "delta": -480.2,
+            "delta_pct": -91.24,
+            "speedup_ratio": 11.42,
+            "raw_mp4_mb_no_skill": 152.7,
+            "raw_mp4_mb_v3": 98.5,
+            "gpu": "NVIDIA H100 80GB HBM3"
+          },
+          "audio_rms_dbfs": {
+            "no_skill": -13.93,
+            "v3": -13.87
+          },
+          "audio_peak_dbfs": {
+            "no_skill": -1.62,
+            "v3": -1.41
+          },
+          "render_note": "no-skill: 最后 3 帧（1437–1439）与前一帧逐像素相同，是片尾定格，渲染器本身输出的就是相同画面。",
+          "render_check": {
+            "no_skill": {
+              "near_black_frames": 0,
+              "frames_identical_to_previous": 3,
+              "note": "最后 3 帧（1437–1439）与前一帧逐像素相同，是片尾定格，渲染器本身输出的就是相同画面。"
+            },
+            "v3": {
+              "near_black_frames": 0,
+              "frames_identical_to_previous": 0,
+              "note": null
+            }
+          },
+          "prompt_excerpt": "《视界之舞》0–6 秒深空星海缓缓扭曲弯曲，一道炽白橘金的吸积盘光弧从漆黑球体边缘猛然绽放；6–12 秒沿光环外缘高速贴近飞行，炙热等离子气体流与星尘碎块以螺旋轨迹坠向事件视界；12–18 秒穿掠引力透镜拉起的上下双光晕，炽热蓝白相对论喷流自两极直冲宇宙深处；18–24 秒缓缓后退定格在完整对称的黑洞暗影、双层光环与扭曲银河的宏大构图。极黑、炽橙白金、微蓝喷流与深沉低音号弦乐配乐。",
+          "github_url": "https://github.com/WeianMao/nanolize/tree/code2video-skills-v3-results/tianhe/pair-06-black-hole-horizon",
+          "drive_links": {
+            "no_skill": "https://drive.google.com/file/d/1h96DX3XyIxmn4doHR3EKxeRxdNoAW8-N/view",
+            "v3": "https://drive.google.com/file/d/1jKYYFr4FSj1ZSBMBt0Ec0HKKVEw8oZVo/view"
+          },
+          "video_urls": {
+            "no_skill": "./media/team/tianhe/pair-06-black-hole-horizon__no-skill.mp4",
+            "v3": "./media/team/tianhe/pair-06-black-hole-horizon__with-skill.mp4"
+          },
+          "posters": {
+            "no_skill": "./media/team/posters/tianhe/pair-06-black-hole-horizon__no-skill.webp",
+            "v3": "./media/team/posters/tianhe/pair-06-black-hole-horizon__with-skill.webp"
+          },
+          "poster": "./media/team/posters/tianhe/pair-06-black-hole-horizon__with-skill.webp",
+          "video_meta": {
+            "no_skill": {
+              "width": 1280,
+              "height": 720,
+              "fps": 30.0,
+              "duration_s": 24.0,
+              "video_codec": "h264",
+              "pix_fmt": "yuv420p",
+              "audio_codec": "aac",
+              "audio_sample_rate": 44100,
+              "audio_channels": 2,
+              "moov_front": true,
+              "moov_offset": 32,
+              "size_bytes": 4504263,
+              "size_mib": 4.3,
+              "video_bitrate_mbps": 1.4
+            },
+            "v3": {
+              "width": 1280,
+              "height": 720,
+              "fps": 30.0,
+              "duration_s": 24.0,
+              "video_codec": "h264",
+              "pix_fmt": "yuv420p",
+              "audio_codec": "aac",
+              "audio_sample_rate": 44100,
+              "audio_channels": 2,
+              "moov_front": true,
+              "moov_offset": 32,
+              "size_bytes": 4499978,
+              "size_mib": 4.29,
+              "video_bitrate_mbps": 1.39
+            }
+          }
+        },
+        {
+          "uid": "tianhe/pair-07-glass-metropolis",
+          "id": "pair-07-glass-metropolis",
+          "title": "Glass Metropolis",
+          "title_zh": "虹光玻璃城",
+          "display_title": "Glass Metropolis · 《虹光玻璃城》",
+          "member": "tianhe",
+          "model": "gpt-6.3-astra",
+          "model_label": "GPT-6.3 Astra (xhigh)",
+          "harness": "codex",
+          "engine": "Three.js + WebGL",
+          "duration_s": 24.0,
+          "source_resolution": "1920x1080@60",
+          "is_paired": true,
+          "both_passed": true,
+          "pass_no_skill": true,
+          "pass_v3": true,
+          "pass_type": "rerender_spec",
+          "cost_estimated": true,
+          "left_label": "no-skill",
+          "right_label": "v3 (with-skill)",
+          "video_layout": "dual_local",
+          "code_tokens_left": 25071,
+          "code_tokens_right": 15139,
+          "code_tokens_delta": -9932,
+          "code_tokens_delta_pct": -39.62,
+          "cost_usd_left": 4.73,
+          "cost_usd_right": 1.976,
+          "cost_usd_delta": -2.754,
+          "cost_usd_delta_pct": -58.22,
+          "session_tokens_left": 5839283,
+          "session_tokens_right": 1146932,
+          "session_tokens_delta": -4692351,
+          "session_tokens_delta_pct": -80.36,
+          "code_tokens": {
+            "no_skill": 25071,
+            "v3": 15139,
+            "delta": -9932,
+            "delta_pct": -39.62
+          },
+          "session_tokens": {
+            "no_skill": 5839283,
+            "v3": 1146932,
+            "delta": -4692351,
+            "delta_pct": -80.36,
+            "fresh_no_skill": 111122,
+            "fresh_v3": 51500,
+            "cached_no_skill": 5689025,
+            "cached_v3": 1067002,
+            "net_no_skill": 150258,
+            "net_v3": 79930
+          },
+          "cost_usd": {
+            "no_skill": 4.73,
+            "v3": 1.976,
+            "delta": -2.754,
+            "delta_pct": -58.22,
+            "estimated_no_skill": true,
+            "estimated_v3": true
+          },
+          "output_tokens": {
+            "no_skill": 39136,
+            "v3": 28430,
+            "delta": -10706,
+            "delta_pct": -27.36
+          },
+          "calls": {
+            "no_skill": 76,
+            "v3": 27,
+            "delta": -49,
+            "delta_pct": -64.47
+          },
+          "src_files": {
+            "no_skill": 7,
+            "v3": 4,
+            "delta": -3,
+            "delta_pct": -42.86
+          },
+          "wall_min": {
+            "no_skill": 34.32,
+            "v3": 15.3,
+            "wall_s_no_skill": 2059.3,
+            "wall_s_v3": 918.3,
+            "delta": -19.02,
+            "delta_pct": -55.41
+          },
+          "render_s": {
+            "no_skill": 726.8,
+            "v3": 58.5,
+            "delta": -668.3,
+            "delta_pct": -91.95,
+            "speedup_ratio": 12.42,
+            "raw_mp4_mb_no_skill": 175.0,
+            "raw_mp4_mb_v3": 190.2,
+            "gpu": "NVIDIA H100 80GB HBM3"
+          },
+          "audio_rms_dbfs": {
+            "no_skill": -16.35,
+            "v3": -13.05
+          },
+          "audio_peak_dbfs": {
+            "no_skill": -2.06,
+            "v3": -1.64
+          },
+          "render_note": null,
+          "render_check": {
+            "no_skill": {
+              "near_black_frames": 0,
+              "frames_identical_to_previous": 0,
+              "note": null
+            },
+            "v3": {
+              "near_black_frames": 0,
+              "frames_identical_to_previous": 0,
+              "note": null
+            }
+          },
+          "prompt_excerpt": "《虹光玻璃城》0–6 秒微距掠过折射出彩虹色散的水晶玻璃立面与悬空空中花园流水瀑布；6–12 秒高速穿梭于错落交叠的透明悬浮桥廊、棱镜摩天塔与空中磁浮光流之间；12–18 秒穿过城市中心巨型旋转玻璃棱镜环，正午阳光被拆分成七彩光谱洒满白色阶梯广场；18–24 秒垂直爬升俯瞰整座通透如宝石、绿意与虹光交织的未来玻璃之城。净白、碧绿、棱镜七彩与清脆合成钢琴弦乐配乐。",
+          "github_url": "https://github.com/WeianMao/nanolize/tree/code2video-skills-v3-results/tianhe/pair-07-glass-metropolis",
+          "drive_links": {
+            "no_skill": "https://drive.google.com/file/d/1g-YYfgKB_Endp_m4HzD3vNk17Hmme7wc/view",
+            "v3": "https://drive.google.com/file/d/1xt2r6A0dqnfOsiPaDZAZqrP6L3vFIBQS/view"
+          },
+          "video_urls": {
+            "no_skill": "./media/team/tianhe/pair-07-glass-metropolis__no-skill.mp4",
+            "v3": "./media/team/tianhe/pair-07-glass-metropolis__with-skill.mp4"
+          },
+          "posters": {
+            "no_skill": "./media/team/posters/tianhe/pair-07-glass-metropolis__no-skill.webp",
+            "v3": "./media/team/posters/tianhe/pair-07-glass-metropolis__with-skill.webp"
+          },
+          "poster": "./media/team/posters/tianhe/pair-07-glass-metropolis__with-skill.webp",
+          "video_meta": {
+            "no_skill": {
+              "width": 1280,
+              "height": 720,
+              "fps": 30.0,
+              "duration_s": 24.0,
+              "video_codec": "h264",
+              "pix_fmt": "yuv420p",
+              "audio_codec": "aac",
+              "audio_sample_rate": 44100,
+              "audio_channels": 2,
+              "moov_front": true,
+              "moov_offset": 32,
+              "size_bytes": 4521839,
+              "size_mib": 4.31,
+              "video_bitrate_mbps": 1.4
+            },
+            "v3": {
+              "width": 1280,
+              "height": 720,
+              "fps": 30.0,
+              "duration_s": 24.0,
+              "video_codec": "h264",
+              "pix_fmt": "yuv420p",
+              "audio_codec": "aac",
+              "audio_sample_rate": 44100,
+              "audio_channels": 2,
+              "moov_front": true,
+              "moov_offset": 32,
+              "size_bytes": 4517972,
+              "size_mib": 4.31,
+              "video_bitrate_mbps": 1.4
+            }
+          }
+        },
+        {
+          "uid": "tianhe/pair-08-dragon-forge",
+          "id": "pair-08-dragon-forge",
+          "title": "Dragon Forge",
+          "title_zh": "熔岩龙窟",
+          "display_title": "Dragon Forge · 《熔岩龙窟》",
+          "member": "tianhe",
+          "model": "gpt-6.3-astra",
+          "model_label": "GPT-6.3 Astra (xhigh)",
+          "harness": "codex",
+          "engine": "Three.js + WebGL",
+          "duration_s": 24.0,
+          "source_resolution": "1920x1080@60",
+          "is_paired": true,
+          "both_passed": true,
+          "pass_no_skill": true,
+          "pass_v3": true,
+          "pass_type": "rerender_spec",
+          "cost_estimated": true,
+          "left_label": "no-skill",
+          "right_label": "v3 (with-skill)",
+          "video_layout": "dual_local",
+          "code_tokens_left": 28396,
+          "code_tokens_right": 18288,
+          "code_tokens_delta": -10108,
+          "code_tokens_delta_pct": -35.6,
+          "cost_usd_left": 5.2581,
+          "cost_usd_right": 1.9359,
+          "cost_usd_delta": -3.3222,
+          "cost_usd_delta_pct": -63.18,
+          "session_tokens_left": 6741378,
+          "session_tokens_right": 869926,
+          "session_tokens_delta": -5871452,
+          "session_tokens_delta_pct": -87.1,
+          "code_tokens": {
+            "no_skill": 28396,
+            "v3": 18288,
+            "delta": -10108,
+            "delta_pct": -35.6
+          },
+          "session_tokens": {
+            "no_skill": 6741378,
+            "v3": 869926,
+            "delta": -5871452,
+            "delta_pct": -87.1,
+            "fresh_no_skill": 103597,
+            "fresh_v3": 49839,
+            "cached_no_skill": 6592978,
+            "cached_v3": 789552,
+            "net_no_skill": 148400,
+            "net_v3": 80374
+          },
+          "cost_usd": {
+            "no_skill": 5.2581,
+            "v3": 1.9359,
+            "delta": -3.3222,
+            "delta_pct": -63.18,
+            "estimated_no_skill": true,
+            "estimated_v3": true
+          },
+          "output_tokens": {
+            "no_skill": 44803,
+            "v3": 30535,
+            "delta": -14268,
+            "delta_pct": -31.85
+          },
+          "calls": {
+            "no_skill": 83,
+            "v3": 20,
+            "delta": -63,
+            "delta_pct": -75.9
+          },
+          "src_files": {
+            "no_skill": 8,
+            "v3": 4,
+            "delta": -4,
+            "delta_pct": -50.0
+          },
+          "wall_min": {
+            "no_skill": 27.91,
+            "v3": 15.67,
+            "wall_s_no_skill": 1674.8,
+            "wall_s_v3": 940.2,
+            "delta": -12.24,
+            "delta_pct": -43.86
+          },
+          "render_s": {
+            "no_skill": 168.9,
+            "v3": 63.1,
+            "delta": -105.8,
+            "delta_pct": -62.64,
+            "speedup_ratio": 2.68,
+            "raw_mp4_mb_no_skill": 128.5,
+            "raw_mp4_mb_v3": 166.4,
+            "gpu": "NVIDIA H100 80GB HBM3"
+          },
+          "audio_rms_dbfs": {
+            "no_skill": -14.07,
+            "v3": -12.44
+          },
+          "audio_peak_dbfs": {
+            "no_skill": -2.14,
+            "v3": -1.96
+          },
+          "render_note": null,
+          "render_check": {
+            "no_skill": {
+              "near_black_frames": 0,
+              "frames_identical_to_previous": 0,
+              "note": null
+            },
+            "v3": {
+              "near_black_frames": 0,
+              "frames_identical_to_previous": 0,
+              "note": null
+            }
+          },
+          "prompt_excerpt": "《熔岩龙窟》0–6 秒低掠翻涌的暗红熔岩河，赤金火星与滚滚热浪在六棱柱玄武岩峡谷间翻腾；6–12 秒穿过悬吊于熔岩深渊之上的巨型锁链石桥，两侧雕琢着喷吐火流的古龙石像；12–18 秒闯入核心穹顶大厅，一条由流动岩浆与黑曜石鳞片构成的光翼火龙盘绕熔岩瀑布振翅昂首；18–24 秒拉远至深渊高处呈现火河纵横、火星满天的史诗火山神殿全景。炭黑、炽金、岩浆橘红与史诗铜管战鼓配乐。",
+          "github_url": "https://github.com/WeianMao/nanolize/tree/code2video-skills-v3-results/tianhe/pair-08-dragon-forge",
+          "drive_links": {
+            "no_skill": "https://drive.google.com/file/d/1j-petakBQQUz-uyNo7Ati2CGKg-yugJX/view",
+            "v3": "https://drive.google.com/file/d/1Fjn17dUiDw82LVDMnNdJlUEkqPX0t2di/view"
+          },
+          "video_urls": {
+            "no_skill": "./media/team/tianhe/pair-08-dragon-forge__no-skill.mp4",
+            "v3": "./media/team/tianhe/pair-08-dragon-forge__with-skill.mp4"
+          },
+          "posters": {
+            "no_skill": "./media/team/posters/tianhe/pair-08-dragon-forge__no-skill.webp",
+            "v3": "./media/team/posters/tianhe/pair-08-dragon-forge__with-skill.webp"
+          },
+          "poster": "./media/team/posters/tianhe/pair-08-dragon-forge__with-skill.webp",
+          "video_meta": {
+            "no_skill": {
+              "width": 1280,
+              "height": 720,
+              "fps": 30.0,
+              "duration_s": 24.0,
+              "video_codec": "h264",
+              "pix_fmt": "yuv420p",
+              "audio_codec": "aac",
+              "audio_sample_rate": 44100,
+              "audio_channels": 2,
+              "moov_front": true,
+              "moov_offset": 32,
+              "size_bytes": 4528546,
+              "size_mib": 4.32,
+              "video_bitrate_mbps": 1.4
+            },
+            "v3": {
+              "width": 1280,
+              "height": 720,
+              "fps": 30.0,
+              "duration_s": 24.0,
+              "video_codec": "h264",
+              "pix_fmt": "yuv420p",
+              "audio_codec": "aac",
+              "audio_sample_rate": 44100,
+              "audio_channels": 2,
+              "moov_front": true,
+              "moov_offset": 32,
+              "size_bytes": 4521254,
+              "size_mib": 4.31,
+              "video_bitrate_mbps": 1.4
+            }
+          }
+        },
+        {
+          "uid": "tianhe/pair-09-frozen-colossus",
+          "id": "pair-09-frozen-colossus",
+          "title": "Frozen Colossus",
+          "title_zh": "冰封巨像",
+          "display_title": "Frozen Colossus · 《冰封巨像》",
+          "member": "tianhe",
+          "model": "gpt-6.3-astra",
+          "model_label": "GPT-6.3 Astra (xhigh)",
+          "harness": "codex",
+          "engine": "Three.js + WebGL",
+          "duration_s": 24.0,
+          "source_resolution": "1920x1080@60",
+          "is_paired": true,
+          "both_passed": true,
+          "pass_no_skill": true,
+          "pass_v3": true,
+          "pass_type": "rerender_spec",
+          "cost_estimated": true,
+          "left_label": "no-skill",
+          "right_label": "v3 (with-skill)",
+          "video_layout": "dual_local",
+          "code_tokens_left": 25810,
+          "code_tokens_right": 16118,
+          "code_tokens_delta": -9692,
+          "code_tokens_delta_pct": -37.55,
+          "cost_usd_left": 4.6534,
+          "cost_usd_right": 1.895,
+          "cost_usd_delta": -2.7584,
+          "cost_usd_delta_pct": -59.28,
+          "session_tokens_left": 5461735,
+          "session_tokens_right": 1094330,
+          "session_tokens_delta": -4367405,
+          "session_tokens_delta_pct": -79.96,
+          "code_tokens": {
+            "no_skill": 25810,
+            "v3": 16118,
+            "delta": -9692,
+            "delta_pct": -37.55
+          },
+          "session_tokens": {
+            "no_skill": 5461735,
+            "v3": 1094330,
+            "delta": -4367405,
+            "delta_pct": -79.96,
+            "fresh_no_skill": 105690,
+            "fresh_v3": 49872,
+            "cached_no_skill": 5313987,
+            "cached_v3": 1017229,
+            "net_no_skill": 147748,
+            "net_v3": 77101
+          },
+          "cost_usd": {
+            "no_skill": 4.6534,
+            "v3": 1.895,
+            "delta": -2.7584,
+            "delta_pct": -59.28,
+            "estimated_no_skill": true,
+            "estimated_v3": true
+          },
+          "output_tokens": {
+            "no_skill": 42058,
+            "v3": 27229,
+            "delta": -14829,
+            "delta_pct": -35.26
+          },
+          "calls": {
+            "no_skill": 73,
+            "v3": 28,
+            "delta": -45,
+            "delta_pct": -61.64
+          },
+          "src_files": {
+            "no_skill": 8,
+            "v3": 4,
+            "delta": -4,
+            "delta_pct": -50.0
+          },
+          "wall_min": {
+            "no_skill": 28.33,
+            "v3": 16.27,
+            "wall_s_no_skill": 1700.0,
+            "wall_s_v3": 976.0,
+            "delta": -12.07,
+            "delta_pct": -42.59
+          },
+          "render_s": {
+            "no_skill": 506.4,
+            "v3": 56.9,
+            "delta": -449.5,
+            "delta_pct": -88.76,
+            "speedup_ratio": 8.9,
+            "raw_mp4_mb_no_skill": 121.2,
+            "raw_mp4_mb_v3": 192.6,
+            "gpu": "NVIDIA H100 80GB HBM3"
+          },
+          "audio_rms_dbfs": {
+            "no_skill": -13.65,
+            "v3": -11.96
+          },
+          "audio_peak_dbfs": {
+            "no_skill": -1.15,
+            "v3": -1.21
+          },
+          "render_note": null,
+          "render_check": {
+            "no_skill": {
+              "near_black_frames": 0,
+              "frames_identical_to_previous": 0,
+              "note": null
+            },
+            "v3": {
+              "near_black_frames": 0,
+              "frames_identical_to_previous": 0,
+              "note": null
+            }
+          },
+          "prompt_excerpt": "《冰封巨像》0–6 秒暴风雪中贴近深蓝冰裂隙滑行，半埋于万年寒冰中的巨大青铜符文手掌与肩甲逐渐显露；6–12 秒镜头沿百米冰崖垂直爬升，狂风卷起雪雾，古老石铜巨像的面容与胸口幽蓝能量核在冰层后逐一亮起；12–18 秒绕巨像头部盘旋，冰壳裂纹迸出冰蓝冷光，碎冰缓缓脱离重力悬浮空中；18–24 秒拉远至冰原全景，极夜淡紫天光下巍峨巨像耸立于无垠雪峰峡谷之间。冰蓝、冷银、暗铜与低沉号角风雪配乐。",
+          "github_url": "https://github.com/WeianMao/nanolize/tree/code2video-skills-v3-results/tianhe/pair-09-frozen-colossus",
+          "drive_links": {
+            "no_skill": "https://drive.google.com/file/d/1zJEzHXRuBIMS1kA1J2QPnAFWOhcP9bi1/view",
+            "v3": "https://drive.google.com/file/d/1F9J3n3K-X4Z7HmJuZIoJ--8vyT9QAyjg/view"
+          },
+          "video_urls": {
+            "no_skill": "./media/team/tianhe/pair-09-frozen-colossus__no-skill.mp4",
+            "v3": "./media/team/tianhe/pair-09-frozen-colossus__with-skill.mp4"
+          },
+          "posters": {
+            "no_skill": "./media/team/posters/tianhe/pair-09-frozen-colossus__no-skill.webp",
+            "v3": "./media/team/posters/tianhe/pair-09-frozen-colossus__with-skill.webp"
+          },
+          "poster": "./media/team/posters/tianhe/pair-09-frozen-colossus__with-skill.webp",
+          "video_meta": {
+            "no_skill": {
+              "width": 1280,
+              "height": 720,
+              "fps": 30.0,
+              "duration_s": 24.0,
+              "video_codec": "h264",
+              "pix_fmt": "yuv420p",
+              "audio_codec": "aac",
+              "audio_sample_rate": 44100,
+              "audio_channels": 2,
+              "moov_front": true,
+              "moov_offset": 32,
+              "size_bytes": 4522057,
+              "size_mib": 4.31,
+              "video_bitrate_mbps": 1.4
+            },
+            "v3": {
+              "width": 1280,
+              "height": 720,
+              "fps": 30.0,
+              "duration_s": 24.0,
+              "video_codec": "h264",
+              "pix_fmt": "yuv420p",
+              "audio_codec": "aac",
+              "audio_sample_rate": 44100,
+              "audio_channels": 2,
+              "moov_front": true,
+              "moov_offset": 32,
+              "size_bytes": 4518067,
+              "size_mib": 4.31,
+              "video_bitrate_mbps": 1.4
+            }
+          }
+        },
+        {
+          "uid": "tianhe/pair-10-quantum-bloom",
+          "id": "pair-10-quantum-bloom",
+          "title": "Quantum Bloom",
+          "title_zh": "量子星花",
+          "display_title": "Quantum Bloom · 《量子星花》",
+          "member": "tianhe",
+          "model": "gpt-6.3-astra",
+          "model_label": "GPT-6.3 Astra (xhigh)",
+          "harness": "codex",
+          "engine": "Three.js + WebGL",
+          "duration_s": 24.0,
+          "source_resolution": "1920x1080@60",
+          "is_paired": true,
+          "both_passed": true,
+          "pass_no_skill": true,
+          "pass_v3": true,
+          "pass_type": "rerender_spec",
+          "cost_estimated": true,
+          "left_label": "no-skill",
+          "right_label": "v3 (with-skill)",
+          "video_layout": "dual_local",
+          "code_tokens_left": 25139,
+          "code_tokens_right": 13828,
+          "code_tokens_delta": -11311,
+          "code_tokens_delta_pct": -44.99,
+          "cost_usd_left": 5.3161,
+          "cost_usd_right": 2.0178,
+          "cost_usd_delta": -3.2983,
+          "cost_usd_delta_pct": -62.04,
+          "session_tokens_left": 6713248,
+          "session_tokens_right": 1187875,
+          "session_tokens_delta": -5525373,
+          "session_tokens_delta_pct": -82.31,
+          "code_tokens": {
+            "no_skill": 25139,
+            "v3": 13828,
+            "delta": -11311,
+            "delta_pct": -44.99
+          },
+          "session_tokens": {
+            "no_skill": 6713248,
+            "v3": 1187875,
+            "delta": -5525373,
+            "delta_pct": -82.31,
+            "fresh_no_skill": 119516,
+            "fresh_v3": 56008,
+            "cached_no_skill": 6550236,
+            "cached_v3": 1103660,
+            "net_no_skill": 163012,
+            "net_v3": 84215
+          },
+          "cost_usd": {
+            "no_skill": 5.3161,
+            "v3": 2.0178,
+            "delta": -3.2983,
+            "delta_pct": -62.04,
+            "estimated_no_skill": true,
+            "estimated_v3": true
+          },
+          "output_tokens": {
+            "no_skill": 43496,
+            "v3": 28207,
+            "delta": -15289,
+            "delta_pct": -35.15
+          },
+          "calls": {
+            "no_skill": 87,
+            "v3": 27,
+            "delta": -60,
+            "delta_pct": -68.97
+          },
+          "src_files": {
+            "no_skill": 5,
+            "v3": 4,
+            "delta": -1,
+            "delta_pct": -20.0
+          },
+          "wall_min": {
+            "no_skill": 29.75,
+            "v3": 14.8,
+            "wall_s_no_skill": 1785.2,
+            "wall_s_v3": 887.9,
+            "delta": -14.96,
+            "delta_pct": -50.26
+          },
+          "render_s": {
+            "no_skill": 553.8,
+            "v3": 64.5,
+            "delta": -489.3,
+            "delta_pct": -88.35,
+            "speedup_ratio": 8.59,
+            "raw_mp4_mb_no_skill": 220.5,
+            "raw_mp4_mb_v3": 347.6,
+            "gpu": "NVIDIA H100 80GB HBM3"
+          },
+          "audio_rms_dbfs": {
+            "no_skill": -15.96,
+            "v3": -13.54
+          },
+          "audio_peak_dbfs": {
+            "no_skill": -3.16,
+            "v3": -1.59
+          },
+          "render_note": "no-skill: 第 83 帧（约 1.38 s）接近全黑，是画面收缩到一点再爆发的过渡，前后帧亮度连续变化。",
+          "render_check": {
+            "no_skill": {
+              "near_black_frames": 1,
+              "frames_identical_to_previous": 0,
+              "note": "第 83 帧（约 1.38 s）接近全黑，是画面收缩到一点再爆发的过渡，前后帧亮度连续变化。"
+            },
+            "v3": {
+              "near_black_frames": 0,
+              "frames_identical_to_previous": 0,
+              "note": null
+            }
+          },
+          "prompt_excerpt": "《量子星花》0–6 秒漆黑虚空中一粒炽亮白金光点骤然坍缩炸裂，绽放出层叠半透明玻璃花瓣与几何粒子丝网；6–12 秒镜头穿入高速旋转的发光分形花蕊，千万发光球体沿黄金螺旋轨道精准流转、彼此折射虹彩；12–18 秒花瓣化作无数发光蝶群与流光绸带向四周螺旋扩散，交织成巨型立体星云花环；18–24 秒拉远呈现悬浮在深蓝宇宙中不断呼吸律动的璀璨巨型光之曼陀罗。深靛、珍珠白、青金霓虹与空灵合成琶音弦乐配乐。",
+          "github_url": "https://github.com/WeianMao/nanolize/tree/code2video-skills-v3-results/tianhe/pair-10-quantum-bloom",
+          "drive_links": {
+            "no_skill": "https://drive.google.com/file/d/165jcvcxqZBXDvLCuVQqUU3F_G3d7VV9b/view",
+            "v3": "https://drive.google.com/file/d/16o-A-Z0mSEFA5Yfvs2QhOkgLRnNinwMP/view"
+          },
+          "video_urls": {
+            "no_skill": "./media/team/tianhe/pair-10-quantum-bloom__no-skill.mp4",
+            "v3": "./media/team/tianhe/pair-10-quantum-bloom__with-skill.mp4"
+          },
+          "posters": {
+            "no_skill": "./media/team/posters/tianhe/pair-10-quantum-bloom__no-skill.webp",
+            "v3": "./media/team/posters/tianhe/pair-10-quantum-bloom__with-skill.webp"
+          },
+          "poster": "./media/team/posters/tianhe/pair-10-quantum-bloom__with-skill.webp",
+          "video_meta": {
+            "no_skill": {
+              "width": 1280,
+              "height": 720,
+              "fps": 30.0,
+              "duration_s": 24.0,
+              "video_codec": "h264",
+              "pix_fmt": "yuv420p",
+              "audio_codec": "aac",
+              "audio_sample_rate": 44100,
+              "audio_channels": 2,
+              "moov_front": true,
+              "moov_offset": 32,
+              "size_bytes": 4522651,
+              "size_mib": 4.31,
+              "video_bitrate_mbps": 1.4
+            },
+            "v3": {
+              "width": 1280,
+              "height": 720,
+              "fps": 30.0,
+              "duration_s": 24.0,
+              "video_codec": "h264",
+              "pix_fmt": "yuv420p",
+              "audio_codec": "aac",
+              "audio_sample_rate": 44100,
+              "audio_channels": 2,
+              "moov_front": true,
+              "moov_offset": 32,
+              "size_bytes": 4427115,
+              "size_mib": 4.22,
+              "video_bitrate_mbps": 1.37
+            }
+          }
+        }
+      ]
     },
     "yukang": {
       "id": "yukang",
