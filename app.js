@@ -3,20 +3,32 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const html = (selector, content) => { $(selector).innerHTML = content; };
-const esc = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+const esc = value => String(value ?? 'N/A').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 const rich = value => esc(value).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
-const num = n => n.toLocaleString('en-US');
-const fixed = (n, digits = 2) => n.toFixed(digits);
+
+const valid = Number.isFinite;
+const num = n => valid(n) ? n.toLocaleString('en-US') : 'N/A';
+const fixed = (n, digits = 2) => valid(n) ? n.toFixed(digits) : 'N/A';
 const compact = n => fixed(n / 1000, 1) + 'k';
-const score = n => fixed(n, 3).replace(/(\.\d\d)0$/, '$1');
+const score = n => fixed(n, 4).replace(/(\.\d\d\d?)0$/, '$1').replace(/(\.\d\d)0$/, '$1');
 const sign = n => n > 0 ? '+' : n < 0 ? '−' : '';
-const signed = (n, digits = 2) => sign(n) + fixed(Math.abs(n), digits);
-const change = (a, b) => a ? (b - a) * 100 / a : b ? null : 0;
-const pct = (n, digits = 1) => n == null ? '—' : signed(n, digits) + '%';
+const signed = (n, digits = 2) => valid(n) ? sign(n) + fixed(Math.abs(n), digits) : 'N/A';
+const change = (a,b) => valid(a) && valid(b) && a > 0 ? (b - a) * 100 / a : null;
+const pct = (n, digits = 1) => valid(n) ? signed(n,digits) + '%' : 'N/A';
 const tone = n => n > 0 ? 'good' : n < 0 ? 'bad' : 'neutral';
 const chip = (label, cls = '') => `<span class="chip ${cls}">${label}</span>`;
-const deltaChip = (n, digits) => chip(pct(n, digits), tone(-n));
-const pair = (c, t) => `<span class="c">${c}</span><span class="arrow">→</span><span class="t">${t}</span>`;
+const timeoutNote = 'The 5,400s agent timeout occurred before turn.completed. LLM usage is unavailable. V3 clean harness rerenders passed 6/6.';
+const missing = (text = 'N/A (5400s)') => `<span class="na" title="${timeoutNote}">${text}</span>`;
+const timeoutTag = () => missing('5400s timeout · clean rerender');
+const names = ['Control','V2','V3'], codes = ['C','V2','V3'], classes = ['c','v2','v3'];
+const arm = i => `<b class="arm ${classes[i]}">${codes[i]}</b>`;
+const trio = values => values.map((value,i) => `<span class="${classes[i]}">${arm(i)}${value}</span>`).join('');
+const pairs = [[0,2],[1,2],[0,1]];
+const fields = ['control','v2','v3'];
+const deltaKeys = ['delta_v3_c','delta_v3_v2','delta_v2_c'];
+const verdictKeys = ['verdict_vs_control','verdict_vs_v2','verdict_v2_vs_control'];
+const frameKeys = ['noskill_url','nanoskill_url','v3_url'];
+const featuredFrames = [3,5,4,3,0,3];
 const pad = n => String(n).padStart(2, '0');
 function timecode(seconds) {
   const ticks = Math.round(seconds * 10);
@@ -24,6 +36,7 @@ function timecode(seconds) {
 }
 
 const paths = {
+  trio:'M2 5h5v14H2zM9.5 5h5v14h-5zM17 5h5v14h-5z',
   settings:'M3 6h5m4 0h9M3 12h10m4 0h4M3 18h3m4 0h11M8 4h4v4H8zM13 10h4v4h-4zM6 16h4v4H6z',
   check:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M7.5 12l3 3 6-6',
   code:'M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16',
@@ -57,8 +70,7 @@ let data, tasks, aggregate, ids, active, pricing, rates, preset, feature, axis =
 let currency = 'USD', scope = 'all';
 const factor = () => currency === 'USD' ? 1 : pricing.fx_usd_to_cny;
 const symbol = () => currency === 'USD' ? '$' : '¥';
-const money = (usd, digits = 2) => symbol() + fixed(usd * factor(), digits);
-const diffMoney = n => sign(n) + money(Math.abs(n));
+const money = (usd, digits = 2) => valid(usd) ? symbol() + fixed(usd * factor(), digits) : 'N/A';
 const rateFields = [
   ['uncached_in_per_m', 'Uncached input', '1M tok', .25],
   ['cached_in_per_m', 'Cached input', '1M tok', .025],
@@ -66,31 +78,52 @@ const rateFields = [
   ['h20_gpu_per_hr', 'H20 GPU', 'GPU-hr', .1]
 ];
 const arms = t => ids.map(id => t.arms[id]);
-const names = ['Control', 'Treatment'];
-const armClass = ['c', 't'];
-const filmTitles = ['Wandering Earth Elevator', 'Gummy Bears Merge', 'Slow Light', 'Life of a Snowflake', 'Tide Bell 2D', 'Concorde 105s'];
-const featuredFrames = [3, 5, 4, 4, 0, 3];
+
+let billing = 'paired', frontier = 0, rubric = 0;
+const totals = paired => ids.map(id => (paired ? aggregate.paired_n4 : aggregate)[id]);
+const inScope = () => tasks.filter(t => billing === 'all' || t.in_paired_n4);
+const scopeName = () => $('#gpu').selectedOptions[0].text;
+const engines = {blender:['Blender H20','#b197fa'],threejs:['Three.js','#56b4e9'],python2d:['Python 2D','#f5a524']};
+
+function choices(selector, key, initial, onChange) {
+  const buttons = selector + ' button';
+  mark(buttons,key,initial);
+  $$(buttons).forEach(b => b.onclick = () => {
+    mark(buttons,key,b.dataset[key]);
+    onChange(b.dataset[key]);
+  });
+}
+function comparison(selector, onChange) {
+  html(selector,pairs.map(([a,b],i) => {
+    const [first,last] = selector === '#pairs' ? [a,b] : [b,a];
+    return `<button data-comparison="${i}"><span class="${classes[first]}">${names[first]}</span> vs <span class="${classes[last]}">${names[last]}</span></button>`;
+  }).join(''));
+  choices(selector,'comparison',0,value => onChange(+value));
+}
+
 function setFeature(index) {
   feature = (index + tasks.length) % tasks.length;
   const t = tasks[feature], k = t.keyframes[featuredFrames[feature]];
-  $('#featured').src = k.nanoskill_url;
-  $('#featured').alt = t.title + ' treatment frame';
-  html('#open-feature', `${icon('play')} ${esc(t.short_title)} <span class="mono">${timecode(k.t_sec)}</span>`);
-  $('#open-feature').title = 'View Treatment frame in theater';
+  $('#featured').src = k.v3_url;
+  $('#featured').alt = t.title + ' · V3 · ' + k.beat_label;
+  html('#feature-label',`${arm(2)} ${esc(t.short_title)} <span>${timecode(k.t_sec)}</span>`);
 }
 
-// The aggregate has flattened metrics. Task arms group the same fields by source.
+// Run-level and aggregate billing share one calculation. Missing LLM usage
+// invalidates blended totals, but GPU accounting remains independent.
 function costs(run) {
   const tk = run.tokens ?? run, gpu = run.gpu ?? run;
-  const uncached = tk.uncached_input_tokens * rates.uncached_in_per_m / 1e6;
-  const cached = tk.cached_input_tokens * rates.cached_in_per_m / 1e6;
-  const output = tk.output_tokens * rates.out_per_m / 1e6;
-  const llm = uncached + cached + output;
+  const known = tk.llm_usage_available !== false && tk.llm_complete !== false &&
+    [tk.uncached_input_tokens,tk.cached_input_tokens,tk.output_tokens].every(valid);
+  const uncached = known ? tk.uncached_input_tokens * rates.uncached_in_per_m / 1e6 : null;
+  const cached = known ? tk.cached_input_tokens * rates.cached_in_per_m / 1e6 : null;
+  const output = known ? tk.output_tokens * rates.out_per_m / 1e6 : null;
+  const llm = known ? uncached + cached + output : null;
   const hours = scope === 'all' ? gpu.total_gpu_hours : scope === 'clean' ? gpu.rerender_gpu_hours : 0;
   const compute = hours * rates.h20_gpu_per_hr;
   const rerender = scope === 'api' ? 0 : gpu.rerender_gpu_hours * rates.h20_gpu_per_hr;
   const agent = scope === 'all' ? gpu.agent_gpu_hours * rates.h20_gpu_per_hr : 0;
-  return {uncached, cached, output, llm, compute, agent, rerender, total:llm + compute};
+  return {uncached,cached,output,llm,compute,agent,rerender,total:known ? llm + compute : null};
 }
 function selectPreset(id) {
   preset = id;
@@ -144,278 +177,346 @@ function initPricing() {
     });
   });
   $('#gpu').onchange = event => { scope = event.target.value; refreshCosts(); };
+  $('a[href="#pricing"]').onclick = () => {
+    if ($('#rates').hidden) $('#fold').click();
+  };
   $('#fold').onclick = () => {
     const hidden = $('#rates').hidden = !$('#rates').hidden;
+    $('.disclosure').hidden = hidden;
     $('#fold').setAttribute('aria-expanded', !hidden);
     html('#fold', icon(hidden ? 'down' : 'up'));
   };
   $('#note').innerHTML = esc(pricing.subscription_note).replace('prolite','<strong>prolite</strong>').replace('rate-based API + H20 cloud compute equivalents','<strong>rate-based API + H20 cloud compute equivalents</strong>');
 }
 
-function kpi(name, glyph, value, sub, detail, type = '') {
-  return `<article class="panel metric ${type}"><h4>${icon(glyph)}${name}</h4><div class="value">${value}</div>
-    <div class="metric-sub">${sub}</div><div class="detail">${detail}</div></article>`;
-}
-function overview(c, t) {
-  const [a,b] = ids.map(id => aggregate[id]), d = aggregate.delta, verdict = aggregate.audit_rollup.verdict_counts;
-  const resets = tasks.flatMap(arms).reduce((sum, run) => sum + run.banked_resets, 0);
-  const costKpi = (key, title, glyph, detail) => {
-    const diff = t[key] - c[key];
-    return kpi(title, glyph, pair(money(c[key]), money(t[key])), deltaChip(change(c[key], t[key]),2) +
-      `<strong class="${tone(-diff)}">${diffMoney(diff)}</strong>`, detail, 'price');
-  };
-  const split = [c,t].map((cost,i) => `<div class="splitbar" title="${names[i]} · LLM ${money(cost.llm)} · H20 ${money(cost.compute)}">
-    <b class="${armClass[i]}">${names[i][0]}</b><span style="--share:${cost.total ? cost.llm / cost.total * 100 : 0}%;${cost.total ? '' : 'background:var(--line)'}"></span></div>`).join('');
+
+function overview() {
+  const six = totals(false), four = totals(true);
+  const api = four.map(costs), gpu = six.map(costs);
+  const detail = (label,values) => `<span>${label} <b>${values.join(' / ')}</b></span>`;
+  const deltas = (values, quality = false) => [0,1].map(i => {
+    const delta = quality ? values[2]-values[i] : change(values[i],values[2]);
+    return chip(`V3 vs ${codes[i]} <b>${quality ? signed(delta) : pct(delta)}</b>`,tone(quality ? delta : -delta));
+  }).join('');
+  function metric(name,glyph,sample,values,sub,lines) {
+    return `<article class="panel metric">
+      <h4>${icon(glyph)}${name}<small>${sample}</small></h4>
+      <div class="value">${trio(values)}</div>
+      <div class="metric-sub">${sub}</div>
+      <div class="detail">${lines.join('<i>·</i>')}</div></article>`;
+  }
+  const passed = six.reduce((n,a) => n + a.media_pass,0);
+  const runs = six.reduce((n,a) => n + a.runs,0);
   html('#kpis',
-    kpi('Benchmark pass rate','check',`${a.media_pass+b.media_pass} <span class="slash">/</span> ${a.runs+b.runs} ${chip('PASS','good')}`,
-      `<span class="c">${a.media_pass}/${a.runs} Control</span> · <span class="t">${b.media_pass}/${b.runs} Treatment</span>`, `${resets} banked resets`, 'passed') +
-    kpi('Authored code tokens','code',pair(compact(a.authored_tokens),compact(b.authored_tokens)), deltaChip(d.authored_tokens_sum_pct),
-      `LOC ${num(a.loc)} → ${num(b.loc)} (${pct(d.loc_sum_pct)})`) +
-    kpi('Source files','files',pair(a.src_files,b.src_files),deltaChip(d.src_files_sum_pct),`Median ${a.src_files_median} → ${b.src_files_median} files/task`) +
-    kpi('Astra xhigh quality','star',pair(fixed(a.astra_quality_mean),fixed(b.astra_quality_mean)),
-      chip('Δ ' + signed(d.astra_quality_delta),tone(d.astra_quality_delta)), `${verdict.MIXED_OR_PARITY} parity · ${verdict.SLIGHT_REGRESSION} slight regressions`, 'quality') +
-    costKpi('llm','LLM API equivalent','api','Input + cached + output') +
-    costKpi('total','Total blended cost','wallet',`<div class="splitbars">${split}</div><div class="splitkey"><span>LLM</span><span>H20</span></div>`));
-  fitValues();
-}
-function fitValues() {
-  $$('.value').forEach(el => {
-    el.style.fontSize = '';
-    el.classList.remove('long');
-    let size = parseFloat(getComputedStyle(el).fontSize);
-    while (el.scrollWidth > el.clientWidth && size > 12) el.style.fontSize = --size + 'px';
-    el.classList.toggle('long', el.scrollWidth > el.clientWidth);
-  });
+    metric('Media Pass & Delivery','check',`${passed} / ${runs} PASS`,six.map(a => a.media_pass + '/' + a.runs),
+      `<strong>Agent direct</strong> ${six.map(a => a.agent_completed + '/' + a.runs).join(' · ')}`,
+      [`<span class="warn">${six[2].timed_out_runs}× 5400s timeout</span>`,`V3 clean rerender ${six[2].rerender_ok}/${six[2].runs}`]) +
+    metric('Authored Code Tokens','code','n=6',six.map(a => compact(a.authored_tokens)),deltas(six.map(a => a.authored_tokens)),
+      [detail('Files',six.map(a => a.src_files)),detail('Pure code',six.map(a => compact(a.pure_code_tokens)))]) +
+    metric('Paired LLM Input','api','n=4',four.map(a => fixed(a.input_tokens/1e6,1)+'M'),deltas(four.map(a => a.input_tokens)),
+      ['4 complete runs (L/S/B/D)',detail('Output',four.map(a => fixed(a.output_tokens/1000,0)+'k'))]) +
+    metric('LLM API Cost','wallet','paired n=4',api.map(a => money(a.llm)),deltas(api.map(a => a.llm)),
+      [detail('Blended n=4',api.map(a => money(a.total)))]) +
+    metric('H20 GPU-Hours','gpu','Cluster · n=6',six.map(a => fixed(a.total_gpu_hours)+'h'),deltas(six.map(a => a.total_gpu_hours)),
+      [detail('GPU',gpu.map(a => money(a.compute))),`<span class="split-hours" tabindex="0" title="${six.map((a,i) => codes[i]+' '+fixed(a.agent_gpu_hours,4)+'h + '+fixed(a.rerender_gpu_hours,4)+'h').join(' · ')}">Agent + Re-render ${icon('info')}</span>`]) +
+    metric('Astra xhigh Quality','star','n=6',six.map(a => fixed(a.astra_quality_mean)),deltas(six.map(a => a.astra_quality_mean),true),
+      [detail('Picture',six.map(a => fixed(a.picture_only_mean))),detail('Audio',six.map(a => fixed(a.audio_only_mean)))+
+        ' <span class="good">('+signed(aggregate.deltas.v3_vs_v2.audio_only_delta)+' vs V2)</span>'])
+  );
+  bindTip($('.split-hours'),'<strong>Agent + Re-render · H20 hours</strong>'+six.map((a,i) =>
+    `<div>${arm(i)}<b>${fixed(a.agent_gpu_hours,4)} + ${fixed(a.rerender_gpu_hours,4)}</b></div>`).join(''));
 }
 function refreshCosts() {
   mark('#presets button','preset',preset);
   $('#custom').hidden = preset !== 'custom';
-  const [c, t] = ids.map(id => costs(aggregate[id]));
-  overview(c,t);
+  overview();
   $$('.task-cost').forEach((el,i) => {
-    const [a,b] = arms(tasks[i]).map(costs);
-    el.innerHTML = chip('Cost ' + pct(change(a.total,b.total)),tone(a.total-b.total));
-    el.title = money(a.total) + ' → ' + money(b.total);
+    const v = costs(arms(tasks[i])[2]);
+    el.innerHTML = valid(v.total) ? `V3 blended <b>${money(v.total)}</b>` : timeoutTag();
   });
-  renderInsight(c,t);
+  renderInsight();
   renderTable();
   renderCharts();
 }
 
-// The left player owns the clock. An explicit seek survives metadata loading.
-const videos = [$('#left'), $('#right')], [left, right] = videos;
-let audio = 2, mode = 'video', moment = 0, paired = false;
-let playing = false, holding = false, raf = 0, generation = 0, seekTarget = 0;
+
+// The active set is always in screen order. Its first player owns the clock.
+const videos = $$('.screens video');
+let live = [], audio = -1, mode = 'dual', pairIndex = 0, moment = 0, paired = false, sheetType = '3';
+let playing = false, holding = false, generation = 0, raf = 0, position = 0;
 const current = () => tasks[active];
+const ready = v => !v.seeking && v.readyState >= 2;
+const clock = () => live[0]?.readyState ? live[0].currentTime : position;
 function showTime(seconds) {
-  const s = Math.min(current().duration_s, seconds);
-  $('#timeline').value = s;
-  $('#timeline').style.setProperty('--elapsed', s / current().duration_s * 100 + '%');
-  $('#now').textContent = timecode(s);
-}
-// Hold the master during a correction. Otherwise a long GOP can take longer
-// to decode than the drift threshold, causing a succession of catch-up seeks.
-function holdClocks() {
-  if (!playing || holding) return;
-  holding = true;
-  generation++;
-  videos.forEach(v => v.pause());
-}
-function sync(force = false) {
-  if (!left.readyState || !right.readyState) return;
-  const drift = Math.abs(left.currentTime - right.currentTime);
-  if (drift > (force ? .001 : .08)) {
-    holdClocks();
-    right.currentTime = left.currentTime;
+  position = Math.min(current().duration_s,Math.max(0,seconds));
+  $('#timeline').value = position;
+  $('#timeline').style.setProperty('--elapsed',position / current().duration_s * 100 + '%');
+  $('#now').textContent = timecode(position);
+  if (live.length) {
+    const i = current().keyframes.findLastIndex(k => k.t_sec <= position + .025);
+    if (i !== moment || $('#moments').dataset.selected !== String(i)) {
+      moment = Math.max(0,i);
+      highlightMoment(i);
+    }
   }
 }
-function seek(seconds) {
-  seekTarget = Math.max(0, Math.min(current().duration_s, seconds));
-  if (seekTarget === current().duration_s) pause();
-  else holdClocks();
-  for (const v of videos) if (v.readyState) v.currentTime = seekTarget;
-  showTime(seekTarget);
-}
-function tick() {
-  if (!playing) return;
-  if (left.readyState) {
-    sync();
-    if (holding && videos.every(v => !v.seeking && v.readyState >= 2)) startClocks();
-    showTime(left.currentTime);
-  }
-  raf = requestAnimationFrame(tick);
+function highlightMoment(i) {
+  $('#moments').dataset.selected = i;
+  mark('#moments button','moment',i);
 }
 function playButton() {
   html('#play',icon(playing ? 'pause' : 'play'));
-  $('#play').setAttribute('aria-label', (playing ? 'Pause' : 'Play') + ' both videos');
+  $('#play').setAttribute('aria-label',(playing ? 'Pause' : 'Play') + ' active videos');
+}
+function holdClocks() {
+  if (holding) return;
+  holding = true;
+  generation++;
+  live.forEach(v => v.pause());
+}
+function sync(force = false) {
+  const master = live[0];
+  if (!master?.readyState) return;
+  const others = live.slice(1).filter(v => v.readyState);
+  const drift = v => Math.abs(master.currentTime - v.currentTime);
+  if (!others.some(v => drift(v) > (force ? .001 : .08))) return;
+  if (playing) holdClocks();
+  // Once stopped, issue any necessary seeks together so a second long
+  // decode doesn't start just as the slowest player becomes ready.
+  for (const v of others) if (drift(v) > .001) v.currentTime = master.currentTime;
+}
+function seek(seconds) {
+  const time = Math.max(0,Math.min(current().duration_s,seconds));
+  if (time === current().duration_s) pause();
+  if (playing) holdClocks();
+  showTime(time);
+  for (const v of live) if (v.readyState && Math.abs(v.currentTime-time) > .001) v.currentTime = time;
 }
 function pause() {
   generation++;
-  playing = false;
-  holding = false;
+  playing = holding = false;
   cancelAnimationFrame(raf);
   videos.forEach(v => v.pause());
   sync(true);
+  if (live.length) showTime(clock());
   playButton();
-  if (left.readyState) showTime(left.currentTime);
 }
-function togglePlay() {
-  if (playing) return pause();
-  if (left.ended || left.currentTime >= current().duration_s - .01) seek(0);
-  $('#play-error').hidden = true;
-  sync(true);
-  playing = true;
-  playButton();
-  startClocks();
-  tick();
+function playbackError() {
+  pause();
+  $('#play-error').textContent = 'Playback paused. Check local MP4 availability and browser codec support, then press Play.';
+  $('#play-error').hidden = false;
 }
 async function startClocks() {
   const run = ++generation;
   holding = false;
   try {
-    await Promise.all(videos.map(v => v.play()));
-  } catch (e) {
-    if (run !== generation) return;
-    pause();
-    $('#play-error').textContent = 'Playback paused. Try Play again or check local MP4 support. (' + e.name + ')';
-    $('#play-error').hidden = false;
+    await Promise.all(live.map(v => v.play()));
+  } catch {
+    // A new task, a seek, or a pause invalidates pending play promises.
+    if (generation === run) playbackError();
   }
 }
+function tick() {
+  if (!playing) return;
+  if (live.some(v => v.error)) return playbackError();
+  if (live.some(v => v.ended)) return seek(current().duration_s);
+  if (holding) {
+    if (live.every(ready)) {
+      sync(true);
+      if (live.every(ready)) startClocks();
+    }
+  } else {
+    sync();
+  }
+  showTime(clock());
+  raf = requestAnimationFrame(tick);
+}
+function togglePlay() {
+  if (playing) return pause();
+  if (!live.length) return;
+  if (clock() >= current().duration_s - .01) seek(0);
+  $('#play-error').hidden = true;
+  playing = true;
+  playButton();
+  sync(true);
+  if (live.some(v => v.seeking)) holdClocks();
+  if (!holding) startClocks();
+  tick();
+}
 function setAudio(index) {
-  audio = index;
+  audio = live.includes(videos[index]) ? index : -1;
   videos.forEach(v => v.muted = true);
-  if (videos[index]) videos[index].muted = false;
+  if (audio !== -1) videos[audio].muted = false;
+  $$('#sound button').forEach(b => {
+    b.disabled = +b.dataset.audio !== -1 && !live.includes(videos[+b.dataset.audio]);
+  });
   mark('#sound button','audio',audio);
   $$('.speaker').forEach((b,i) => b.hidden = i !== audio);
 }
 function loadTask(i) {
   pause();
+  live = [];
   active = i;
-  moment = 0;
-  seekTarget = 0;
+  moment = position = 0;
   const t = current(), q = t.quality;
   mark('#tasks button','task',active);
+  $('#film-title').textContent = t.short_title;
   $('#play-error').hidden = true;
   arms(t).forEach((a,j) => {
-    const v = videos[j], k = t.keyframes[0];
-    $$('.slate')[j].innerHTML = `<div class="row"><strong class="${armClass[j]}">${esc(data.meta.arm_labels[a.arm])} <span class="speaker">${icon('sound')}</span></strong>
-        <span>Astra <b>${score(j ? q.overall.treatment : q.overall.control)}</b></span></div>
-      <div class="media-meta">${fixed(a.mp4_mib)} MiB · ${fixed(a.objective.video.video_bitrate_kbps / 1000)} Mbps
-        · ${num(a.code.authored_tokens)} authored tokens · ${a.code.src_files} files</div>`;
-    v.poster = j ? k.nanoskill_url : k.noskill_url;
-    v.src = a.video_url;
+    const v = videos[j], field = fields[j];
+    const metrics = 'Picture ' + score(q.picture_only[field]) + ' · Audio ' + score(q.audio_only[field]);
+    $$('.slate')[j].innerHTML = `<div class="row"><strong class="${classes[j]}">${arm(j)}
+      ${esc(j ? data.meta.arm_labels[a.arm].split(' · ')[1] : 'Control · no-skill')} <span class="speaker">${icon('sound')}</span></strong>
+      <span title="${metrics}">Astra <b>${score(q.overall[field])}</b></span></div>
+      <div class="media-meta">${fixed(a.mp4_mib)} MiB · ${fixed(a.objective.video.video_bitrate_kbps/1000)} Mbps ·
+      ${num(a.code.authored_tokens)} authored tokens · ${a.code.src_files} files
+      ${a.tokens.timeout_5400s ? timeoutTag() : ''}</div>`;
+    v.muted = true;
+    v.poster = t.keyframes[0][frameKeys[j]];
     v.defaultPlaybackRate = v.playbackRate = Number($('#speed').value);
+    v.src = a.video_url;
     v.load();
   });
-  setAudio(audio);
   $('#timeline').max = t.duration_s;
   $('#duration').textContent = timecode(t.duration_s);
   showTime(0);
-  $('#format').textContent = data.meta.resolution;
-  html('#ticks',t.keyframes.map(k => `<i style="left:${k.t_sec / t.duration_s * 100}%"></i>`).join(''));
-  html('#moments',t.keyframes.map((k,j) => `<button data-moment="${j}"><b>t${k.idx} · ${fixed(k.t_sec,1)}s</b>${esc(k.beat_label)}</button>`).join(''));
+  html('#ticks',t.keyframes.map(k => `<i style="left:${k.t_sec/t.duration_s*100}%"></i>`).join(''));
+  html('#moments',t.keyframes.map((k,j) => `<button data-moment="${j}"><b>t${k.idx} · ${timecode(k.t_sec)}</b>${esc(k.beat_label)}</button>`).join(''));
   $$('#moments button').forEach((b,j) => b.onclick = () => {
     if (mode === 'sheet') setMode('wipe');
     jump(j);
   });
   setMode(mode);
   telemetry(t);
-  $$('.audit').forEach((el,j) => el.open = j === active);
 }
 function jump(i) {
   moment = i;
   seek(current().keyframes[i].t_sec);
-  mark('#moments button','moment',i);
+  highlightMoment(i);
   if (mode === 'wipe') renderFrame();
 }
 function setMode(value) {
-  if (value !== 'video') pause();
+  const resume = playing;
+  pause();
   mode = value;
-  mark('#modes button', 'mode', value);
-  for (const id of ['video','wipe','sheet']) $('#' + id).hidden = id !== value;
-  if (mode === 'sheet') $('#sheet img').src = current().compare_sheet_url;
-  if (mode === 'wipe') renderFrame();
-  $('#shortcut').hidden = mode !== 'video';
-  mark('#moments button','moment',mode === 'video' && !left.currentTime && !seekTarget ? -1 : moment);
+  const moving = mode === 'dual' || mode === 'trio';
+  const visible = mode === 'trio' ? [0,1,2] : mode === 'dual' ? pairs[pairIndex] : [];
+  live = visible.map(i => videos[i]);
+  setAudio(audio);
+  videos.forEach(v => v.parentElement.hidden = !live.includes(v));
+  $('.screens').className = 'screens ' + (mode === 'trio' ? 'trio' : 'dual');
+  mark('#modes button','mode',mode);
+  $('#pairs').hidden = !['dual','wipe'].includes(mode);
+  $('#format').hidden = !$('#pairs').hidden;
+  $('#video').hidden = $('#shortcut').hidden = !moving;
+  $('#wipe').hidden = mode !== 'wipe';
+  $('#sheet').hidden = mode !== 'sheet';
+  if (moving) {
+    seek(position);
+    if (resume) togglePlay();
+  } else if (mode === 'wipe') jump(moment);
+  else showSheet();
 }
 function renderFrame() {
   const k = current().keyframes[moment];
-  $('#frame-info').textContent = 't' + k.idx + '  /  ' + timecode(k.t_sec) + '  ·  Frame ' + k.frame_24fps;
+  $('#frame-info').textContent = `t${k.idx} / ${timecode(k.t_sec)} · Frame ${k.frame_24fps} · ${k.beat_label}`;
   $('#split').hidden = paired;
   $('#side').hidden = !paired;
   $('#pair').setAttribute('aria-pressed',paired);
-  if (paired) {
-    const [leftImg, rightImg] = $$('#side img');
-    leftImg.src = k.noskill_url;
-    rightImg.src = k.nanoskill_url;
+  pairs[pairIndex].forEach((j,index) => {
+    const badge = $$('.corner')[index];
+    badge.className = 'corner ' + classes[j];
+    badge.innerHTML = arm(j) + (j ? '' : ' Control');
+    const alt = `${current().title} · ${names[j]} · t${k.idx} ${k.beat_label}`;
+    for (const img of [$(index ? '#after' : '#before'),$$('#side img')[index]]) {
+      img.src = k[frameKeys[j]];
+      img.alt = alt;
+    }
+  });
+}
+function showSheet() {
+  const t = current(), three = sheetType === '3';
+  mark('.sheet-select button','sheet',sheetType);
+  for (const img of [$('#sheet img'),$('.viewer img')]) {
+    img.src = three ? t.compare_sheet_3way_url : t.compare_sheet_2way_url;
+    img.alt = t.title + ' · 9 segments · ' + (three ? 'C / V2 / V3' : 'C / V2');
   }
-  else {
-    $('#before').src = k.noskill_url;
-    $('#after').src = k.nanoskill_url;
-  }
+  $('.viewer').scrollTo(0,0);
 }
 function telemetry(t) {
-  const runs = arms(t);
-  function section(title, items) {
-    return `<article class="panel"><h4>${title}</h4>${items.map(([label, fn]) =>
-      `<div><span>${label}</span>${pair(...runs.map(fn))}</div>`).join('')}</article>`;
+  const runs = arms(t), q = t.quality;
+  function section(title,items) {
+    return `<article class="panel"><h4>${title}</h4><div class="readings">
+      <div><span></span>${codes.map((_,i) => arm(i)).join('')}</div>
+      ${items.map(([label,fn]) => `<div><span>${label}</span>${runs.map((a,i) => `<span class="${classes[i]}">${fn(a)}</span>`).join('')}</div>`).join('')}
+      </div></article>`;
   }
   html('#telemetry',
-    section('Video &amp; audio', [
-      ['Loudness · LUFS',a => a.objective.audio.lufs],
-      ['LRA · LU', a => a.objective.audio.lra_lu],
-      ['Stereo width',a => a.objective.audio.stereo_width],
-      ['Laplacian sharpness',a => a.objective.video.edge_sharpness_laplacian],
-      ['Temporal MAD',a => a.objective.video.temporal_mad_mean]
+    section('Video &amp; audio',[
+      ['Loudness · LUFS',a => fixed(a.objective.audio.lufs,1)],
+      ['LRA · LU',a => fixed(a.objective.audio.lra_lu,1)],
+      ['Stereo width',a => fixed(a.objective.audio.stereo_width,3)],
+      ['Sharpness',a => fixed(a.objective.video.edge_sharpness_laplacian)],
+      ['Temporal MAD',a => fixed(a.objective.video.temporal_mad_mean,3)]
     ]) +
-    section('Code economy', [['Authored tokens',a => num(a.code.authored_tokens)],['LOC',a => num(a.code.loc)],['Source files',a => a.code.src_files]]) +
-    section('Compute', [['H20 GPU-h',a => fixed(a.gpu.total_gpu_hours,4)],['Render time',a => timecode(a.render_s)],['Agent wall time',a => timecode(a.agent_wall_s)]]) +
-    `<article class="panel"><h4>Visual notes</h4><p>${rich(t.visual_note)}</p></article>`);
+    section('Code economy',[
+      ['Authored tokens',a => num(a.code.authored_tokens)],['Pure code',a => num(a.code.pure_code_tokens)],
+      ['LOC',a => num(a.code.loc)],['Files',a => a.code.src_files]
+    ]) +
+    section('Compute &amp; trajectory',[
+      ['H20 GPU-h',a => fixed(a.gpu.total_gpu_hours,4)],['Clean rerender',a => timecode(a.render_s)],
+      ['Commands',a => a.trajectory.shell_cmds],['view_image',a => a.trajectory.view_image_calls],
+      ['Visual-fix cycles',a => a.trajectory.visual_fix_cycles]
+    ]) +
+    `<article class="panel"><h4 class="v3">V3 craft highlight</h4><p>${rich(q.strongest_v3_dev)}</p>
+      <h4 class="bad">Remaining weakness</h4><p>${rich(q.main_remaining_weakness)}</p></article>`);
 }
-function openFilm(i) {
-  mode = 'video';
+function openFilm(i,index = 0) {
+  pairIndex = index;
+  mark('#pairs button','comparison',index);
+  mode = 'dual';
   loadTask(i);
-  $(innerWidth <= 760 ? '.cinema' : '#theater').scrollIntoView();
+  $('#play').focus({preventScroll:true});
+  $('.cinema').scrollIntoView();
 }
 function initTheater() {
-  html('#tasks',tasks.map((t,i) => `<button data-task="${i}" title="${esc(t.title)}">
-      <span class="thumb"><img src="${t.keyframes[featuredFrames[i]].nanoskill_url}" alt=""><small>${t.duration_s}s</small></span>
-      <strong>${esc(filmTitles[i])}</strong><span class="engine" style="--engine:${engines[t.engine][1]}">${esc(t.category)}</span>
-      <span class="task-deltas">${chip('Q ' + signed(t.quality.overall.delta),tone(t.quality.overall.delta))}<span class="task-cost"></span></span>
-    </button>`).join(''));
+  html('#tasks',tasks.map((t,i) => {
+    const q = t.quality.overall;
+    return `<button data-task="${i}" title="${esc(t.title)}">
+      <span class="thumb"><img src="${t.keyframes[featuredFrames[i]].v3_url}" alt="${esc(t.short_title)} V3">${arm(2)}<small>${t.duration_s}s</small></span>
+      <strong>${esc(t.short_title)}</strong><span class="engine" style="--engine:${engines[t.engine][1]}">${esc(t.category)}</span>
+      <span class="task-deltas" title="Astra overall score difference">${[q.delta_v3_c,q.delta_v3_v2].map((d,j) => chip('V3−'+codes[j]+' '+signed(d),tone(d))).join('')}</span>
+      <span class="task-cost"></span></button>`;
+  }).join(''));
   $$('#tasks button').forEach((b,i) => b.onclick = () => loadTask(i));
   $$('#modes button').forEach(b => b.onclick = () => setMode(b.dataset.mode));
-  html('#sound', ['Control Audio','Treatment Audio','Muted'].map((name,i) =>
-    `<button data-audio="${i}">${icon(i === 2 ? 'mute' : 'sound')}${name}</button>`).join(''));
-  $$('#sound button').forEach((b,i) => b.onclick = () => setAudio(i));
+  comparison('#pairs',index => { pairIndex = index; setMode(mode); });
+  html('#sound',['Mute',...names].map((name,i) =>
+    `<button data-audio="${i-1}">${icon(i ? 'sound' : 'mute')}${name}</button>`).join(''));
+  $$('#sound button').forEach(b => b.onclick = () => setAudio(+b.dataset.audio));
   $('#play').onclick = togglePlay;
   $('#timeline').oninput = e => seek(Number(e.target.value));
   $('#speed').onchange = e => {
-    videos.forEach(v => v.playbackRate = Number(e.target.value));
+    videos.forEach(v => v.defaultPlaybackRate = v.playbackRate = Number(e.target.value));
     sync(true);
   };
   videos.forEach(v => {
     v.onclick = togglePlay;
     v.onloadedmetadata = () => {
-      if (seekTarget > 0) v.currentTime = seekTarget;
+      if (!live.includes(v)) return;
+      if (position > 0) v.currentTime = position;
       sync(true);
     };
     v.onended = () => {
-      if (playing) {
-        pause();
-        seek(current().duration_s);
-      }
+      if (playing && live.includes(v) && v.ended) seek(current().duration_s);
     };
     v.onpause = () => {
-      if (playing && !holding && v.paused && !v.ended) pause();
+      if (playing && !holding && live.includes(v) && v.paused && !v.ended) pause();
+    };
+    v.onseeked = () => {
+      if (live[0] === v && !playing) { sync(true); showTime(clock()); }
     };
   });
-  left.onseeking = () => sync(true);
-  left.onseeked = () => { sync(!playing); showTime(left.currentTime); };
-  left.onratechange = () => {
-    if (right.playbackRate !== left.playbackRate) right.playbackRate = left.playbackRate;
-    sync(true);
-  };
   $('#position').oninput = e => $('#split').style.setProperty('--pos',e.target.value + '%');
   $('#previous-frame').onclick = () => jump((moment + current().keyframes.length - 1) % current().keyframes.length);
   $('#next-frame').onclick = () => jump((moment + 1) % current().keyframes.length);
@@ -439,26 +540,31 @@ function initTheater() {
     $('.viewer').scrollTo(0,0);
   }
   $$('#zoom button').forEach(b => b.onclick = () => zoom(b.dataset.native === 'true'));
-  $('#lightbox').onclick = $('#sheet button').onclick = () => {
+
+  $$('.sheet-select').forEach(group => group.innerHTML =
+    '<button data-sheet="3">3-Way Sheet (C / V2 / V3)</button><button data-sheet="2">2-Way Sheet (C / V2)</button>');
+  choices('.sheet-select','sheet',sheetType,value => { sheetType = value; showSheet(); });
+  $$('#lightbox,.enlarge').forEach(b => b.onclick = () => {
     pause();
     $('#caption').textContent = current().title + ' · 9 segments';
-    $('.viewer img').src = current().compare_sheet_url;
+    showSheet();
     zoom(false);
     modal.showModal();
-  };
+  });
   $('#close').onclick = () => modal.close();
   modal.onclick = e => { if (e.target === modal) modal.close(); };
   document.addEventListener('keydown',e => {
     if (modal.open || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.key === 'Escape' && !document.fullscreenElement) expandWipe(false);
-    if (mode !== 'video' || e.target.closest('input:not([type=range]),select,textarea,[contenteditable]')) return;
+    if (!live.length || e.target.closest('input:not([type=range]),select,textarea,[contenteditable]')) return;
     const key = e.key.toLowerCase();
+    if (key === ' ' && e.target.closest('button,summary') && !e.target.closest('#theater')) return;
     if (key === ' ') {
       e.preventDefault();
       if (!e.repeat) togglePlay();
     } else if (['j','l','[',']'].includes(key)) {
       e.preventDefault();
-      seek((left.readyState ? left.currentTime : seekTarget) + ('j['.includes(key) ? -2 : 2));
+      seek(clock() + ('j['.includes(key) ? -2 : 2));
     }
   });
   loadTask(0);
@@ -468,69 +574,77 @@ function initTheater() {
   $('#open-feature').onclick = () => { openFilm(feature); jump(featuredFrames[feature]); togglePlay(); };
 }
 
-// Cost ledger and GPU job provenance
+
+
+// Billing scope affects the comparison, never the underlying six-task ledger.
 const parts = [
-  ['uncached','Uncached in','#38bdf8'],['cached','Cached in','#0284c7'],
-  ['output','Output','#f5a524'],['compute','H20 GPU','#a78bfa']
+  ['uncached','Uncached In','#7dd3fc'],['cached','Cached In','#4086c0'],
+  ['output','Output','#f5b852'],['compute','H20 GPU','#ab91f0']
 ];
-const engines = {blender:['Blender H20','#a78bfa'],threejs:['Three.js','#56b4e9'],python2d:['Python 2D','#f5a524']};
-const legend = entries => entries.map(([label,color]) => `<span><i style="background:${color}"></i>${label}</span>`).join('');
-const scopeName = () => $('#gpu').selectedOptions[0].text;
-function renderInsight(c,t) {
-  const sentence = (key, label) => {
-    const d = t[key] - c[key];
-    return `${label} <strong class="${tone(-d)}">${d < 0 ? 'falls by ' : d > 0 ? 'rises by ' : 'is unchanged at '}${money(Math.abs(d || c[key]))}${d ? ' (' + pct(change(c[key],t[key]),2) + ')' : ''}</strong>`;
+const legend = entries => entries.map(([label,color]) => `<span><svg width="9" height="9" aria-hidden="true"><rect width="9" height="9" rx="2" fill="${color}"/></svg>${label}</span>`).join('');
+const header = labels => '<thead><tr>' + labels.map(s => '<th scope="col">' + s + '</th>').join('') + '</tr></thead>';
+function renderInsight() {
+  const paired = billing === 'paired', runs = totals(paired), amounts = runs.map(costs);
+  const presetName = pricing.presets.find(p => p.id === preset)?.label ?? 'Custom';
+  const note = paired ? 'Complete billing across Slow Light, Snowflake, Tide Bell 2D and Concorde.' :
+    `Space Elevator V3 and Gummy Bears V3 have no LLM billing after the 5,400s timeout. V3 reported ${money(costs(totals(true)[2]).llm)} across 4 of 6 runs. All six clean rerenders passed.`;
+  const metric = (key,label) => {
+    const values = amounts.map(a => a[key]);
+    const deltas = [0,1].map(i => {
+      const d = change(values[i],values[2]);
+      return chip('V3 vs '+codes[i]+' '+pct(d,2),tone(-d));
+    });
+    return `<div class="expense"><h4>${label}</h4><div class="value">${trio(values.map(v => valid(v) ? money(v) : missing('N/A')))}</div>
+      <div class="group">${deltas.join('')}</div></div>`;
   };
-  const gpuPair = (i, withMode = false) => {
-    const [a,b] = arms(tasks[i]);
-    const hours = v => `<b>${fixed(v.gpu.total_gpu_hours)}h</b>${withMode ? ' <code>' + v.gpu.agent_jobs[0].mode + '</code>' : ''}`;
-    return hours(b) + ' vs ' + hours(a);
-  };
-  const result = scope === 'api' ? 'The current estimate excludes all GPU time.' :
-    scope === 'clean' ? 'Only clean re-renders count toward GPU cost.' :
-    t.compute - c.compute > c.llm - t.llm && t.llm < c.llm ? 'Extra H20 time outweighs the API savings.' :
-    t.compute > c.compute ? 'Treatment uses more H20 time.' : 'All H20 hours are included.';
-  html('#insight', `<div><h3>${sentence('llm','LLM API cost')} · ${sentence('total','Total cost')}</h3>
-    <p>${result} The largest increases in logged H20 time came from Concorde (${gpuPair(5,true)}) and Gummy Bears (${gpuPair(1)}), Treatment vs Control.</p></div>
-    <div><small>H20 cost · ${currency}</small><strong>${pair(money(c.compute),money(t.compute))}</strong></div>`);
-  $('#cost-unit').textContent = currency + ' · C / T';
+  html('#insight',`<div class="row"><strong>${paired ? 'Paired n=4' : 'All 6 tasks'} · ${esc(presetName)} · ${currency} · ${scopeName()}</strong>
+      <small>Logged H20 hours &nbsp; ${runs.map((a,i) => `<b class="${classes[i]}">${codes[i]} ${fixed(a.total_gpu_hours)}h</b>`).join(' / ')}</small></div>
+    <div class="expenses">${metric('llm','LLM API') + metric('compute','H20 GPU') + metric('total','Blended cost')}</div>
+    <p>${note}${amounts.some(a => [a.compute,a.llm].includes(0)) ? ' Percentage changes from a zero baseline are N/A.' : ''}</p>`);
+  $('#cost-unit').textContent = currency + ' · C / V2 / V3';
   $('#scope-note').textContent = currency + ' · ' + scopeName() + ' · Hours show all logged usage';
 }
-const header = labels => '<thead><tr>' + labels.map(s => '<th scope="col">' + s + '</th>').join('') + '</tr></thead>';
 function renderTable() {
-  function rows(label, runs) {
+  function rows(label,runs,summary = false,cls = '') {
     const amounts = runs.map(costs);
     return runs.map((a,j) => {
       const gpu = a.gpu ?? a, code = a.code ?? a, tk = a.tokens ?? a, cost = amounts[j];
-      return `<tr><th scope="row">${esc(label)} <b class="${armClass[j]}">${names[j][0]}</b></th>
-        <td>${num(tk.uncached_input_tokens)}</td><td>${num(tk.cached_input_tokens)}</td><td>${fixed(tk.cache_hit_pct)}%</td>
-        <td>${num(tk.output_tokens)}</td><td>${num(code.authored_tokens)}</td>
+      const known = valid(cost.llm);
+      const na = known ? '' : missing(summary ? 'N/A' : 'N/A (5400s)');
+      const partial = !known && summary ? missing(`N/A (4/6: ${money(costs(totals(true)[2]).llm)}*)`) : na;
+      const delta = change(amounts[0].total,cost.total);
+      const tokens = known ? [num(tk.uncached_input_tokens),num(tk.cached_input_tokens),fixed(tk.cache_hit_pct)+'%',num(tk.output_tokens)] : Array(4).fill(na);
+      return `<tr class="${cls}"><th scope="row">${esc(label)} ${arm(j)}</th>
+        ${tokens.map(v => `<td>${v}</td>`).join('')}<td>${num(code.authored_tokens)}</td>
         <td>${fixed(gpu.agent_gpu_hours,4)}</td><td>${fixed(gpu.rerender_gpu_hours,4)}</td><td>${fixed(gpu.total_gpu_hours,4)}</td>
-        <td>${money(cost.llm)}</td><td class="violet">${money(cost.compute)}</td><td><b>${money(cost.total)}</b></td>
-        <td>${j ? deltaChip(change(amounts[0].total,cost.total),runs[0].tokens ? 1 : 2) : '—'}</td></tr>`;
+        <td>${known ? money(cost.llm) : partial}</td><td class="violet">${money(cost.compute)}</td>
+        <td><b>${known ? money(cost.total) : na}</b></td>
+        <td>${!j ? '—' : !known ? na : chip(pct(delta,2),tone(-delta))}</td></tr>`;
     }).join('');
   }
-  html('#breakdown',header(['Task / Arm','Uncached In','Cached In','Cache Hit','Output','Authored Code','Agent GPU-h','Re-render GPU-h','Total GPU-h','LLM Cost','GPU Cost','Total Cost','Δ%']) +
-    tasks.map(t => '<tbody>' + rows(t.short_title,arms(t)) + '</tbody>').join('') +
-    '<tfoot>' + rows('Aggregate Total (6 Tasks)',ids.map(id => aggregate[id])) + '</tfoot>');
+  function summary(key,label) {
+    const cls = billing === key ? 'included' : '';
+    return `<tr class="summary-title ${cls}"><th colspan="13">${label}${cls ? chip('Active scope','c') : ''}</th></tr>` +
+      rows(key === 'paired' ? 'Paired n=4' : 'All 6 tasks',totals(key === 'paired'),true,cls);
+  }
+  html('#breakdown',header(['Task / Arm','Uncached In','Cached In','Cache Hit','Output','Authored Code','Agent GPU-h','Re-render GPU-h','Total GPU-h','LLM Cost','GPU Cost','Total Cost','Δ vs C']) +
+    tasks.map(t => `<tbody class="${billing === 'all' || t.in_paired_n4 ? 'included' : 'outside'}">${rows(t.short_title,arms(t))}</tbody>`).join('') +
+    '<tfoot>' + summary('paired','Paired n=4 Total (Complete Billing: L, S, B, D)') +
+    summary('all','All 6 Tasks Total (WE/GB V3 LLM N/A)') + '</tfoot>');
 }
 function renderJobs() {
   const groups = tasks.filter(t => t.engine === 'blender').flatMap(t => arms(t).map((a,i) => {
-    const gpu = a.gpu;
-    function jobRow(job, stage) {
-      const mode = job.mode ?? a.gpu_util_summary.split('(')[1].split(',')[0];
-      const hardware = job.gpus === 32 ? '4×8 = 32' : job.gpus;
-      return `<tr><th>${esc(t.short_title)} <b class="${armClass[i]}">${names[i][0]}</b></th>
-        <td>${stage}${job.node != null ? ' · Node ' + job.node : ''}</td>
-        <td>${esc(job.job_id)}${job.note ? '<br>' + esc(job.note) : ''}</td><td>${esc(mode)}</td>
-        <td>${hardware}</td><td>${fixed(job.wall_s)}</td><td>${fixed(job.render_s)}</td><td>${num(job.files)}</td><td>${fixed(job.gpu_s/3600,4)}</td></tr>`;
+    function jobRow(job,stage) {
+      return `<tr><th>${esc(t.short_title)} ${arm(i)}</th><td>${stage}</td>
+        <td>${esc(job.job_id)}${job.note ? '<p>'+esc(job.note)+'</p>' : ''}</td>
+        <td>${esc(job.mode)}</td><td>${esc(job.status.replaceAll('_',' '))}</td><td>${num(job.gpus)}</td>
+        <td>${fixed(job.wall_s)}</td><td>${fixed(job.render_s)}</td><td>${num(job.files)}</td><td>${fixed(job.gpu_hours,4)}</td></tr>`;
     }
-    return `<tbody>${gpu.agent_jobs.map(j => jobRow(j,'Agent')).join('')}${gpu.rerender_jobs.map(j => jobRow(j,'Re-render')).join('')}
-      <tr><td colspan="9">Lookdev · ${gpu.agent_lookdev_1gpu_frames} frames · ${fixed(gpu.agent_lookdev_1gpu_hours,4)} GPU-h &nbsp; / &nbsp; Failed or aborted submits · ${gpu.failed_or_aborted_submits}</td></tr></tbody>`;
+    return `<tbody>${a.gpu.agent_jobs.map(j => jobRow(j,'Agent')).join('')}${a.gpu.rerender_jobs.map(j => jobRow(j,'Re-render')).join('')}</tbody>`;
   }));
-  html('#method', `<p>${esc(data.meta.gpu_methodology)}</p><p>GPU-hours are rounded independently to four decimals. Concorde’s 32-GPU re-render is listed by node where available.</p>
+  html('#method',`<p>${esc(data.meta.gpu_methodology)}</p><p>${esc(data.meta.llm_accounting_note)}</p>
     <div class="scroll" tabindex="0" role="region" aria-label="H20 batch jobs"><table>
-    ${header(['Task / Arm','Stage','H20 job ID','Mode','H20 GPUs','Wall s','Render s','Files','GPU-h'])}${groups.join('')}</table></div>`);
+    ${header(['Task / Arm','Stage','Batch job ID','Mode','Status','H20 GPUs','Wall s','Render s','Files','GPU-h'])}${groups.join('')}</table></div>`);
 }
 
 // Both charts use pixel-based view boxes. Reflow labels whenever a panel resizes.
@@ -546,121 +660,156 @@ function niceStep(x) {
   const scale = 10 ** Math.floor(Math.log10(x || 1));
   return [1,1.25,1.5,2,2.5,3,4,5,6,8,10].find(n => n * scale >= x) * scale;
 }
+
 function barsChart() {
   const width = $('#bars').clientWidth;
   if (!width) return;
-  const runs = tasks.map(t => arms(t).map(costs));
-  const high = Math.max(...runs.flat().map(v => v.total * factor()),.01);
+  const selection = inScope(), runs = selection.map(t => arms(t).map(costs));
+  const high = Math.max(...runs.flat().map(v => (v.total ?? v.compute) * factor()),.01);
   const step = niceStep(high / 4);
-  const columns = width < 515 ? (width < 312 ? 2 : 3) : 6;
-  const height = columns === 6 ? 354 : 258;
-  const w = Math.max(width, columns * 89 + 43);
+  const count = runs.length;
+  const cols = width >= count*91+48 ? count : width > 325 && count === 6 ? 3 : 2;
+  const rows = count/cols, height = rows === 1 ? 380 : 242;
+  const margin = 52, w = Math.max(width,cols*94+margin), gap = (w-margin)/cols;
+  const pitch = Math.min(gap*.296,58), bw = Math.min(35,pitch*.74);
   let body = '';
-  for (let row = 0; row < tasks.length / columns; row++) {
-    const base = height * (row + 1) - 74, h = height - 103;
-    const margin = 43, gap = (w - margin) / columns;
-    for (let n = 0; n <= 4; n++) {
-      const y = base - n * h / 4;
-      body += line(margin,y,w,y) + txt(margin-6,y+3,shortMoney(n*step/factor()).replace(/\.00$/,'').replace(/\.0$/,''),'tick','end');
+  for (let row = 0; row < rows; row++) {
+    const base = (row+1)*height-51, h = height-90;
+    for (let n=0; n<=4; n++) {
+      const y = base - h*n/4;
+      const tick = n*step;
+      const label = tick && tick < .1 ? symbol()+fixed(tick,4) : shortMoney(tick/factor()).replace(/\.00$/,'');
+      body += line(margin,y,w,y) + txt(margin-6,y+3,label,'tick','end');
     }
-    for (let j = 0; j < columns; j++) {
-      const i = row * columns + j, mid = margin + (j + .5) * gap;
-      const bw = Math.min(32,gap * .32);
+    for (let j=0; j<cols; j++) {
+      const i = row*cols+j, mid = margin+(j+.5)*gap, t = selection[i];
       runs[i].forEach((v,k) => {
-        const x = mid + (k ? 1 : -1) * gap * .235;
+        const x = mid+(k-1)*pitch, known = valid(v.total);
+        const label = t.short_title+' '+codes[k]+' '+(known ? money(v.total) : 'GPU only '+money(v.compute)+' · LLM N/A');
         let y = base;
-        const label = tasks[i].short_title + ' ' + names[k] + ' ' + money(v.total);
-        body += `<g class="bar" tabindex="0" data-index="${i}" data-arm="${k}" aria-label="${esc(label)}"><rect x="${x-gap*.23}" y="${base-h-24}" width="${gap*.46}" height="${h+44}" fill="transparent"/>`;
+        body += `<g class="bar" tabindex="0" data-index="${i}" data-arm="${k}" aria-label="${esc(label)}">
+          <rect x="${x-pitch/2}" y="${base-h-30}" width="${pitch}" height="${h+53}" fill="transparent"/>`;
         for (const [key,,color] of parts) {
-          const size = h * v[key] * factor() / (4*step);
+          if (!valid(v[key])) continue;
+          const size = h * v[key]*factor()/(4*step);
           y -= size;
           body += `<rect x="${x-bw/2}" y="${y}" width="${bw}" height="${size}" fill="${color}"/>`;
         }
-        body += txt(x,y-7,shortMoney(v.total),'total') + txt(x,base+15,names[k][0],armClass[k]) + '</g>';
+        if (!known) {
+          const top = base-h-6, note = scope === 'api' ? 'GPU excluded' : 'GPU only';
+          body += line(x-bw/2,y-2,x+bw/2,y-2,'cap') + line(x,top,x,y-4,'connector') +
+            (gap < 122 ? txt(x,top-16,note,'incomplete') + txt(x,top-4,'LLM N/A','incomplete') :
+              txt(mid,top-5,note+' · LLM N/A','incomplete'));
+        } else if (pitch >= (high < 100 ? 40 : 46) && high < 1000 && t.in_paired_n4) {
+          body += txt(x,y-7,shortMoney(v.total),'total');
+        }
+        body += txt(x,base+17,codes[k],classes[k]) + '</g>';
       });
-      const diff = change(runs[i][0].total,runs[i][1].total);
-      const cls = tone(-diff);
-      body += txt(mid,base+34,tasks[i].short_title,'task-label') +
-        `<rect x="${mid-30}" y="${base+43}" width="60" height="19" rx="5" class="${cls}" opacity=".12"/>` +
-        txt(mid,base+56,pct(diff),cls);
+      body += txt(mid,base+37,t.short_title,'task-label');
     }
   }
-  html('#bars',svg(w,height * tasks.length / columns,body,'Control and Treatment costs by task'));
+  html('#bars',svg(w,height*rows,body,'Cost by task and arm · C, V2, V3'));
   $$('.bar').forEach(g => {
-    const i = +g.dataset.index, j = +g.dataset.arm;
-    const v = runs[i][j];
-    bindTip(g, `<strong class="${armClass[j]}">${tasks[i].short_title} · ${names[j]}</strong>` +
-      [['Uncached in',v.uncached],['Cached in',v.cached],['Output',v.output],['Agent GPU',v.agent],['Re-render GPU',v.rerender],['Total',v.total]]
-        .map(([k,value]) => `<div>${k}<b>${money(value,4)}</b></div>`).join(''));
+    const i = +g.dataset.index, j = +g.dataset.arm, v = runs[i][j];
+    bindTip(g,`<strong class="${classes[j]}">${esc(selection[i].short_title)} · ${codes[j]}</strong>` +
+      (!valid(v.llm) ? '<p class="warn">LLM: N/A (5400s timeout)</p>' : '') +
+      [['Uncached In',v.uncached],['Cached In',v.cached],['Output',v.output],['LLM API',v.llm],
+        ['Agent H20 GPU',v.agent],['Re-render H20 GPU',v.rerender],['Total',v.total]]
+      .map(([name,value]) => `<div>${name}<b>${money(value,4)}</b></div>`).join(''));
   });
 }
+
 
 function scatterChart() {
   const width = $('#scatter').clientWidth;
   if (!width) return;
-  const w = Math.max(width,335), h = width < 515 ? 425 : 354;
-  const l = 43, r = w-20, top = 29, bottom = h-52;
-  const codeAxis = axis === 'code';
-  const points = tasks.map((t,i) => {
-    const [a,b] = arms(t).map(costs);
-    const costDelta = change(a.total,b.total), tokens = t.deltas_pct.authored_tokens;
-    return {i,task:t, tokens,costDelta,dx:codeAxis ? tokens : costDelta, dy:t.quality.overall.delta};
-  });
-  const values = points.map(p => p.dx);
-  const spacing = niceStep((Math.max(10,...values) - Math.min(-10,...values))/5);
-  const min = Math.floor(Math.min(-10,...values.map(x => x * 1.12)) / spacing) * spacing;
-  const max = Math.ceil(Math.max(10,...values.map(x => x * 1.12)) / spacing) * spacing;
+  const [from,to] = pairs[frontier], points = [], notes = [];
+  let zeroBase = false;
+  for (const t of inScope()) {
+    const runs = arms(t), prices = runs.map(costs);
+    const dx = {
+      cost:change(prices[from].total,prices[to].total),
+      llm:change(prices[from].llm,prices[to].llm),
+      code:change(runs[from].code.authored_tokens,runs[to].code.authored_tokens)
+    };
+    if (!valid(dx[axis])) {
+      if (valid(prices[to].llm)) zeroBase = true;
+      continue;
+    }
+    points.push({i:tasks.indexOf(t),t,dx,dy:t.quality.overall[deltaKeys[frontier]]});
+  }
+  if (billing === 'all' && to === 2 && axis !== 'code') {
+    notes.push('Space Elevator (WE) and Gummy Bears (GB) are excluded from cost Δ%. V3 LLM billing is unavailable after the 5,400s timeout. Authored code covers all six tasks.');
+  }
+  if (zeroBase) notes.push('Points with zero baseline cost have no percentage change.');
+  $('#exclusions').textContent = notes.join(' ');
+  const w = Math.max(width,350), height = 365;
+  const l = 44, r = w-25, top = 32, bottom = height-53;
+  const values = points.map(p => p.dx[axis]);
+  const low = Math.min(-5,...values), high = Math.max(5,...values);
+  const spacing = niceStep((high-low)/6);
+  const min = Math.floor(Math.min(low*1.1,-high*.32)/spacing)*spacing;
+  const max = Math.ceil(Math.max(high*1.1,-low*.32)/spacing)*spacing;
   const X = v => l + (r-l)*(v-min)/(max-min);
-  const Y = v => top + (bottom-top)*(.2-v);
+  const ymin = Math.floor((Math.min(-.2,...points.map(p => p.dy))-.13)*5)/5;
+  const ymax = Math.ceil((Math.max(.2,...points.map(p => p.dy))+.1)*5)/5;
+  const Y = v => top + (bottom-top)*(ymax-v)/(ymax-ymin);
   const zero = X(0), horizon = Y(0);
-  let body = `<rect x="${l}" y="${top}" width="${zero-l}" height="${horizon-top}" fill="#22c55e" opacity=".06"/>
-    <rect x="${l}" y="${horizon}" width="${zero-l}" height="${bottom-horizon}" fill="#f5a524" opacity=".036"/>
-    <rect x="${zero}" y="${horizon}" width="${r-zero}" height="${bottom-horizon}" fill="#ef4444" opacity=".06"/>`;
-  const stride = Math.ceil((max-min)/spacing / Math.floor((r-l)/51));
-  for (let n = min; n <= max; n+=spacing) {
-    body += line(X(n),top,X(n),bottom,n ? 'gridline':'zero');
-    if (!(Math.round(n/spacing) % stride)) body += txt(X(n),bottom+17,n+'%','tick');
+  let body = `<rect x="${l}" y="${top}" width="${zero-l}" height="${horizon-top}" fill="#34d399" opacity=".065"/>
+    <rect x="${l}" y="${horizon}" width="${zero-l}" height="${bottom-horizon}" fill="#f5a524" opacity=".04"/>
+    <rect x="${zero}" y="${horizon}" width="${r-zero}" height="${bottom-horizon}" fill="#fb7185" opacity=".065"/>`;
+  const stride = Math.max(1,Math.ceil((max-min)/spacing/Math.floor((r-l)/52)));
+  for (let n=Math.round(min/spacing); n<=Math.round(max/spacing); n++) {
+    const x = X(n*spacing);
+    body += line(x,top,x,bottom,n ? 'gridline' : 'zero');
+    if (!(n%stride)) body += txt(x,bottom+17,num(n*spacing)+'%','tick');
   }
-  for (let i = -4; i <= 1; i++) {
-    body += line(l,Y(i/5),r,Y(i/5),i ? 'gridline':'zero') + txt(l-7,Y(i/5)+4,signed(i/5,1),'tick','end');
+  for (let n=Math.round(ymin*5); n<=Math.round(ymax*5); n++) {
+    const y = Y(n/5);
+    body += line(l,y,r,y,n ? 'gridline' : 'zero') + txt(l-7,y+4,signed(n/5,1),'tick','end');
   }
-  body += txt(l,13,'Astra quality Δ (T − C)','axis-label','start') +
-    txt(w/2,h-7,codeAxis ? 'Authored code tokens Δ%' : 'Total cost Δ%','axis-label');
-  const area = zero - l;
-  if (area > 55) body += txt(l+7,top+18,'Win-Win','zone','start');
-  if (area > 83) body += txt(l+6,bottom-8,(area > 156 ? (codeAxis ? 'Smaller' : 'Cheaper') + ' · ' : '') + 'Slight trade-off','zone','start');
-  if (r - zero > 74) body += txt(r-6,bottom-8,(r-zero>140 ? (codeAxis ? 'Larger' : 'Costlier') + ' · ' : '') + 'Lower quality','zone','end');
-  points.forEach(p => { p.x = X(p.dx); p.y = Y(p.dy); });
-  // Search nearby baselines and penalize collisions with any point or previous label.
+  const code = axis === 'code';
+  body += txt(l,14,`Astra Quality Δ (${codes[to]} − ${codes[from]})`,'axis-label','start') +
+    txt(w/2,height-7,$('#axis [aria-pressed=true]').textContent,'axis-label') +
+    txt(l+8,top+17,'Win-Win','zone','start') +
+    txt(l+8,bottom-9,(zero-l > 116 ? (code ? 'Smaller' : 'Cheaper')+' · ' : '')+'Trade-off','zone','start') +
+    txt(r-6,bottom-9,(r-zero > 130 ? (code ? 'Larger' : 'Costlier')+' · ' : '')+'Lower quality','zone','end');
+  points.forEach(p => { p.x = X(p.dx[axis]); p.y = Y(p.dy); });
   const taken = points.map(p => [p.x-9,p.y-9,p.x+9,p.y+9]);
   let labels = '', dots = '';
+  // Fit names into the plot, reserving all marks and both caption bands.
   for (const p of points) {
-    const length = p.task.short_title.length * 6.15 + 6;
-    const candidates = [];
-    for (const offset of [0,-17,17,-33,33,-49,49,-65,65]) {
-      for (const start of [p.x+10,p.x-length-10,p.x-length/2]) {
-        const x = Math.max(l+2,Math.min(r-length,start)), y = p.y + offset;
-        if (y < horizon + 9 || y > bottom-26) continue;
-        const hits = taken.filter(([a,b,c,d]) => x < c && x+length > a && y-9 < d && y+9 > b).length;
-        const distance = Math.hypot(Math.max(x-p.x,p.x-x-length,0),offset);
-        candidates.push({x,y,cost:hits * 1000 + distance});
+    const length = p.t.short_title.length*6.4+8, candidates = [];
+    for (let dy=0; dy<bottom-top; dy+=16) {
+      for (const y of [p.y+dy,p.y-dy]) {
+        if (y < top+28 || y > bottom-29) continue;
+        for (const start of [p.x+11,p.x-length-11,p.x-length/2]) {
+          const x = Math.max(l+2,Math.min(r-length,start));
+          if (taken.some(([a,b,c,d]) => x<c && x+length>a && y-8<d && y+8>b)) continue;
+          candidates.push({x,y,cost:Math.hypot(Math.max(x-p.x,p.x-x-length,0),dy)});
+        }
       }
+      if (candidates.length) break;
     }
-    const {x,y} = candidates.sort((a,b) => a.cost - b.cost)[0];
-    taken.push([x,y-9,x+length,y+9]);
-    const color = engines[p.task.engine][1];
+    const {x,y} = candidates.sort((a,b) => a.cost-b.cost)[0];
+    taken.push([x,y-8,x+length,y+8]);
     if (y !== p.y) body += line(p.x,p.y,Math.max(x+5,Math.min(x+length-5,p.x)),y,'leader');
-    labels += txt(x+length/2,y+4,p.task.short_title,'point-label');
-    dots += `<g tabindex="0" role="button" data-point="${p.i}" aria-label="Load ${esc(p.task.title)} in theater" transform="translate(${p.x} ${p.y})" fill="${color}">
-      <circle r="11" opacity=".12"/><circle r="5.5" stroke="#11151f" stroke-width="1.5"/></g>`;
+    labels += txt(x+length/2,y+4,p.t.short_title,'point-label');
+    dots += `<g tabindex="0" role="button" data-point="${p.i}" aria-label="Load ${esc(p.t.title)} in Theater"
+      transform="translate(${p.x} ${p.y})" fill="${engines[p.t.engine][1]}">
+      <circle r="11" opacity=".15"/><circle r="6" stroke="#11151f" stroke-width="1.5"/></g>`;
   }
-  html('#scatter',svg(w,h,body+labels+dots,'Quality and efficiency by task'));
+  html('#scatter',svg(w,height,body+labels+dots,'Astra quality and efficiency by task'));
   $$('[data-point]').forEach((g,i) => {
     const p = points[i];
-    bindTip(g, `<strong>${esc(p.task.short_title)}</strong><div>Quality Δ<b>${sign(p.dy)+score(Math.abs(p.dy))}</b></div>
-      <div>Cost Δ<b>${pct(p.costDelta)}</b></div><div>Code Δ<b>${pct(p.tokens)}</b></div><small>Open in theater ↗</small>`);
-    g.onclick = () => { hideTip(); openFilm(i); };
-    g.onkeydown = e => { if (['Enter',' '].includes(e.key)) { e.preventDefault(); e.stopPropagation(); g.onclick(); } };
+    bindTip(g,`<strong>${esc(p.t.short_title)} · ${codes[to]} vs ${codes[from]}</strong>
+      <div>Quality Δ<b>${sign(p.dy)+score(Math.abs(p.dy))}</b></div>
+      <div>Total cost Δ<b>${pct(p.dx.cost,2)}</b></div><div>LLM cost Δ<b>${pct(p.dx.llm,2)}</b></div>
+      <div>Authored code Δ<b>${pct(p.dx.code,2)}</b></div><small>Open in Theater</small>`);
+    g.onclick = () => { hideTip(); openFilm(p.i,frontier); };
+    g.onkeydown = e => {
+      if (['Enter',' '].includes(e.key)) { e.preventDefault(); e.stopPropagation(); g.onclick(); }
+    };
   });
 }
 function hideTip() { $('#tip').hidden = true; }
@@ -682,110 +831,157 @@ function renderCharts() {
   scatterChart();
 }
 
-// Quality scores are judge-supplied, including independently rounded means.
-const verdict = q => q.verdict === 'MIXED_OR_PARITY' ? chip('Mixed / parity','neutral') : chip('Slight regression','warn');
+
+
+// The judge supplies deltas independently of the rounded means.
+const verdictNames = {
+  MIXED_OR_PARITY:'Mixed / parity', SLIGHT_IMPROVEMENT:'Slight improvement',
+  SLIGHT_REGRESSION:'Slight regression', CLEAR_REGRESSION:'Clear regression'
+};
+function verdict(q,index,showPair = false) {
+  const value = q[verdictKeys[index]], [a,b] = pairs[index];
+  const color = value.includes('IMPROVEMENT') ? 'good' : value === 'CLEAR_REGRESSION' ? 'bad' :
+    value === 'SLIGHT_REGRESSION' ? 'warn' : '';
+  return chip((showPair ? codes[b]+' vs '+codes[a]+' · ' : '')+verdictNames[value],color);
+}
+let selectedCell = '0-0';
 function dimension(i,j) {
-  const q = tasks[i]?.quality;
-  if (j === data.dimensions_schema.length) {
-    if (q) return {...q.overall, name:'Overall', weight:1, justification:q.overall.note};
-    const [a,b] = ids.map(id => aggregate[id]);
-    return {name:'Overall',weight:1,control:a.astra_quality_mean,treatment:b.astra_quality_mean,delta:aggregate.delta.astra_quality_delta};
+  const q = tasks[i]?.quality, dim = data.dimensions_schema[j];
+  if (dim) {
+    if (q) return q.dimensions.find(v => v.id === dim.id);
+    const mean = aggregate.dimensions_mean.find(v => v.id === dim.id);
+    return {...mean,control:mean.control_mean,v2:mean.v2_mean,v3:mean.v3_mean};
   }
-  const dim = data.dimensions_schema[j];
-  if (q) return q.dimensions.find(v => v.id === dim.id);
-  const mean = aggregate.dimensions_mean.find(v => v.id === dim.id);
-  return {name:dim.name,control:mean.control_mean,treatment:mean.treatment_mean,delta:mean.delta_mean};
+  const picture = j === data.dimensions_schema.length;
+  const name = picture ? 'Picture' : 'Overall';
+  if (q) {
+    const audio = q.dimensions.find(v => v.id === 'audio');
+    return {...(picture ? q.picture_only : q.overall),name,weight:picture ? 1-audio.weight : 1,
+      justification_v3:picture ? q.strongest_v3_dev+'. '+q.main_remaining_weakness+'.' : q.executive_summary};
+  }
+  const key = picture ? 'picture_only' : 'astra_quality';
+  const [control,v2,v3] = totals(false).map(a => a[key+'_mean']);
+  const deltas = aggregate.deltas;
+  return {name,control,v2,v3,delta_v3_c:deltas.v3_vs_c[key+'_delta'],
+    delta_v3_v2:deltas.v3_vs_v2[key+'_delta'],delta_v2_c:deltas.v2_vs_c[key+'_delta']};
+}
+function inspectCell(button) {
+  selectedCell = button.dataset.cell;
+  const [i,j] = selectedCell.split('-').map(Number), d = dimension(i,j);
+  $('#heatmap .selected')?.classList.remove('selected');
+  button.classList.add('selected');
+  const weight = v => valid(v.weight) ? 'Weight '+Math.round(v.weight*100)+'%' : 'Task-specific weights';
+  const evidence = v => {
+    const v2 = v.justification_v2 ? `<p>${arm(1)} ${rich(v.justification_v2)}</p>` : '';
+    const v3 = `<p>${arm(2)} ${rich(v.justification_v3)}</p>`;
+    return rubric === 2 ? v2+v3 : v3+v2;
+  };
+  const notes = tasks[i] ? evidence(d) :
+    '<details><summary>Inspect all six justifications</summary>'+tasks.map((t,index) => {
+      const item = dimension(index,j);
+      return `<h4>${esc(t.short_title)} · ${weight(item)}</h4>${evidence(item)}`;
+    }).join('')+'</details>';
+  html('#inspect',`<div><strong>${esc(tasks[i]?.title ?? '6-Task Mean')} · ${esc(d.name)}</strong>
+    ${chip(weight(d))}<span class="triplet">${trio(fields.map(f => score(d[f])))}</span>
+    ${deltaKeys.map((k,n) => `<span ${n===2 && rubric!==2 ? 'hidden' : ''}>${chip(['V3−C','V3−V2','V2−C'][n]+' '+sign(d[k])+score(Math.abs(d[k])),tone(d[k]))}</span>`).join('')}</div>${notes}`);
 }
 function renderMatrix() {
-  const columns = [...data.dimensions_schema.map(d => d.short_name), 'Overall'];
+  const columns = [...data.dimensions_schema.map(d => d.short_name),'Picture','Overall'];
+  const [a,b] = pairs[rubric];
   function row(i) {
     const t = tasks[i];
-    return `<tr><th scope="row">${t ? esc(t.short_title) : '6-Task Mean'}</th>${columns.map((col,j) => {
-      const d = dimension(i,j), n = d.delta;
-      const color = n > 0 ? '34,197,94' : n < -.6 ? '239,68,68' : n < 0 ? '245,165,36' : '150,164,188';
-      return `<td><button data-cell="${i}-${j}" style="background:rgba(${color},${.055 + Math.min(.3,Math.abs(n)*.19)})">
-        ${fixed(d.control)} → ${fixed(d.treatment)}<strong class="${n < 0 && n >= -.6 ? 'warn' : tone(n)}">${signed(n)}</strong></button></td>`;
-    }).join('')}<td>${t ? verdict(t.quality) : '—'}</td></tr>`;
+    const cells = columns.map((name,j) => {
+      const d = dimension(i,j), n = d[deltaKeys[rubric]];
+      const color = n > 0 ? '52,211,153' : n < -.6 ? '251,113,133' : n < 0 ? '245,165,36' : '150,164,188';
+      const values = (t ? [a,b] : [0,1,2]).map(k =>
+        `<span class="${classes[k]}">${codes[k]} ${fixed(d[fields[k]])}</span>`).join(' ');
+      const hint = fields.map((f,k) => codes[k]+' '+score(d[f])).join(' / ')+' · Δ '+sign(n)+score(Math.abs(n));
+      return `<td><button data-cell="${i}-${j}" title="${hint}" aria-label="${esc(t?.short_title ?? 'Mean')} ${name} · ${hint}"
+        style="background:rgba(${color},${.05+Math.min(.3,Math.abs(n)*.2)})">
+        ${values}<strong class="${n < 0 && n >= -.6 ? 'warn' : tone(n)}">${signed(n)}</strong></button></td>`;
+    }).join('');
+    const inspect = `data-overall="${i}-${columns.length-1}" title="Inspect overall scores"`;
+    return `<tr><th scope="row"><button ${inspect}>${t ? esc(t.short_title) : '6-Task Mean'}</button></th>${cells}
+      <td><button ${inspect}>${t ? verdict(t.quality,rubric) : codes[b]+' − '+codes[a]}</button></td></tr>`;
   }
-  html('#heatmap',header(['Task',...columns,'Verdict']) + '<tbody>' + tasks.map((_,i) => row(i)).join('') + '</tbody><tfoot>' + row(tasks.length) + '</tfoot>');
-  function inspect(b) {
-    const [i,j] = b.dataset.cell.split('-').map(Number), d = dimension(i,j);
-    $('#heatmap .selected')?.classList.remove('selected');
-    b.classList.add('selected');
-    const weight = d.weight ? 'Weight ' + Math.round(d.weight * 100) + '%' : 'Task-specific weights';
-    const meanNotes = () => '<details><summary>Inspect all six justifications</summary>' + tasks.map((t,index) => {
-      const item = dimension(index,j);
-      return `<p><b>${esc(t.short_title)} · ${Math.round(item.weight * 100)}%</b> &nbsp; ${esc(item.justification)}</p>`;
-    }).join('') + '</details>';
-    html('#inspect', `<div><strong>${esc(tasks[i]?.title ?? '6-Task Mean')} · ${esc(d.name)}</strong>${chip(weight)}
-      <b>${pair(score(d.control),score(d.treatment))}</b>${chip('Δ ' + sign(d.delta) + score(Math.abs(d.delta)),tone(d.delta))}</div>
-      ${d.justification ? '<p>' + esc(d.justification) + '</p>' : meanNotes()}`);
-  }
-  $$('[data-cell]').forEach(b => b.onpointerenter = b.onclick = b.onfocus = () => inspect(b));
-  inspect($('[data-cell]'));
+  html('#heatmap',header(['Task',...columns,'Verdict'])+'<tbody>'+tasks.map((_,i) => row(i)).join('')+'</tbody><tfoot>'+row(tasks.length)+'</tfoot>');
+  $$('[data-cell]').forEach(b => b.onclick = b.onfocus = () => inspectCell(b));
+  $$('[data-overall]').forEach(b => b.onclick = b.onfocus = () => inspectCell($('[data-cell="'+b.dataset.overall+'"]')));
+  inspectCell($('[data-cell="'+selectedCell+'"]'));
 }
+
+function renderCauses(key) {
+  const status = {IMPROVED:'good',FIXED_PARTIAL:'c',PARTIAL:'warn',STILL_OPEN:'warn',WORSENED:'bad',RISK_HIT:'bad'};
+  const rows = data.empirical_audit[key].map(r => `<tr>
+    <th scope="row">${esc(r.id)}</th><td><strong>${esc(r.title)}</strong></td><td>${esc(r.static_prediction)}</td>
+    <td>${chip(esc(r.status_badge),status[r.status_badge])}
+      ${r.empirical_verdict === r.status_badge ? '' : '<p>'+esc(r.empirical_verdict.replaceAll('_',' '))+'</p>'}</td>
+    <td>${rich(r.evidence)}</td><td><code>${esc(r.governing_lines)}</code></td></tr>`);
+  html('#resolution',header(['ID','Root cause / risk','Static prediction','Empirical V3 verdict','Matched empirical evidence','Verified governing lines'])+
+    '<tbody>'+rows.join('')+'</tbody>');
+}
+function renderEmpirical() {
+  const audit = data.empirical_audit, f = audit.v2_regression_fates, w = audit.v2_wins_retention, all = aggregate.audit_rollup;
+  html('#headline',rich(audit.headline));
+  html('#rollup',chip(`<strong>${f.total} V2 regressions</strong> <span class="good">${f.FIXED_IN_V3} fixed</span> · ${f.PARTIALLY_FIXED} partial · ${f.STILL_OPEN} still open · <span class="bad">${f.WORSENED} worsened</span>`) +
+    chip(`<strong>${w.total_v2_wins} V2 wins</strong> ${w.retained_or_improved} retained · ${w.lost_in_v3} lost`) +
+    chip(all.new_v3_regressions_total+' new V3 regressions','bad') + chip(all.new_v3_wins_total+' new V3 wins','good'));
+  choices('#causes','causes','r1_r8_scorecard',renderCauses);
+  renderCauses('r1_r8_scorecard');
+  html('#roadmap',audit.v4_patch_roadmap.map(p => `<article class="panel patch">
+    <div class="group"><b class="mono c">${p.id}</b>${chip(esc(p.priority),p.priority.startsWith('Critical') ? 'warn' : 'c')}</div>
+    <h4>${esc(p.title)}</h4>
+    <dl>
+      <dt>Root causes</dt><dd>${esc(p.root_causes)}</dd>
+      <dt>V3 skill anchors</dt><dd>${esc(p.anchors)}</dd>
+      <dt>Gross allowance</dt><dd>${num(p.authored_allowance)} authored / ${num(p.pure_code_allowance)} pure-code tokens</dd>
+      <dt>Workflow change</dt><dd>${rich(p.workflow_change)}</dd>
+      <dt>Expected recovery</dt><dd class="good">${rich(p.expected_recovery)}</dd>
+    </dl></article>`).join(''));
+}
+
 const behavior = [
-  ['shell_cmds','Shell cmds'], ['visual_fix_cycles','Visual-fix cycles'], ['post_full_fix_cycles','Post-full fix'],
-  ['view_image_calls','view_image'], ['preview_cmds','Previews'], ['qa_cmds','QA cmds'], ['subagents','Subagents'], ['tmp_staged_concat','/tmp concat']
+  ['shell_cmds','Shell cmds'],['view_image_calls','view_image'],['visual_fix_cycles','Visual-fix cycles'],
+  ['post_full_fix_cycles','Post-full fix'],['preview_cmds','Previews'],['qa_cmds','QA cmds'],
+  ['contact_sheets','Contact sheets'],['subagents','Subagents']
 ];
-function clauses(values) {
-  const items = new Map();
-  for (const v of values) {
-    const file = v.match(/(SKILL|stacks|nano_c2v_prefix)\.md/)?.[0];
-    const range = v.match(/L\d+(?:[–-]L?\d+)?/)?.[0];
-    const key = file && range ? file + range.replace(/[L]/g,'').replaceAll('-','–') : v.replace(/[, ]/g,'');
-    if (!items.has(key) || v.length < items.get(key).length) items.set(key,v);
-  }
-  return '<div class="clauses">' + [...items.values()].map(v => chip(esc(v))).join('') + '</div>';
-}
+const fates = {FIXED_IN_V3:'Fixed in V3',PARTIALLY_FIXED:'Partially Fixed',STILL_OPEN:'Still Open',WORSENED:'Worsened'};
+const fateTone = {FIXED_IN_V3:'good',PARTIALLY_FIXED:'c',STILL_OPEN:'warn',WORSENED:'bad'};
+const categories = ['V2 Regression Fates','New V3 Regressions','New V3 Wins'];
 let filter = 'all';
-const categories = ['Regressions','Improvements','Skill Recommendations'];
-function matches(item) {
-  if (filter === 'high') return item.severity === 'High';
-  if (filter === 'skill') return item.cause_type !== 'stochastic';
-  if (filter === 'stochastic') return item.cause_type === 'stochastic';
-  return true;
-}
-function auditItems(index, tab) {
+function auditItems(index,tab) {
   const el = $$('.audit')[index], q = tasks[index].quality;
-  const results = [q.regressions.filter(matches),q.improvements,q.recommendations];
+  const results = [q.v2_regression_fates.filter(r => filter === 'all' || r.fate === filter),q.new_v3_regressions,q.new_v3_wins];
   $$('.audit-tabs button',el).forEach((b,j) => {
-    b.textContent = categories[j] + ' (' + results[j].length + ')';
+    b.textContent = categories[j]+' ('+results[j].length+')';
     b.setAttribute('aria-pressed',j === tab);
   });
-  $('.count',el).textContent = (filter === 'all' ? '' : results[0].length + '/') + q.regressions.length + ' regressions';
   $('.findings',el).innerHTML = results[tab].map(item => {
-    const severity = item.severity === 'High' ? 'bad' : item.severity === 'Medium' ? 'warn' : '';
-    return `<article class="finding f${tab}"><div>${chip(esc(item.id),['bad','good','c'][tab])}
-      ${tab === 0 ? chip(item.severity,severity) + chip(esc(item.cause_type)) : ''}</div>
-      <h4>${rich(item.title)}</h4>
-      ${tab === 0 ? `<p><b>Evidence</b> ${rich(item.evidence)}</p><p><b>Root cause</b> ${rich(item.root_cause)}</p>` :
-        `${item.target ? '<p><b>Target</b> ' + rich(item.target) + '</p>' : ''}<p>${rich(item.summary)}</p>`}
-      ${item.clauses ? clauses(item.clauses) : ''}</article>`;
+    const level = item.severity ?? item.impact;
+    const color = tab === 0 ? fateTone[item.fate] : tab === 2 ? 'good' : level === 'High' ? 'bad' : 'warn';
+    return `<article class="finding"><div>${chip(esc(item.id))}
+      ${chip(esc(item.fate ?? (tab === 1 ? 'Severity · ' : 'Impact · ')+level),color)}</div>
+      <h4>${rich(item.title)}</h4><p>${rich(item.summary)}</p>
+      ${item.root_cause ? `<p><b>Root cause</b> ${rich(item.root_cause)}</p>` : ''}</article>`;
   }).join('') || '<p>No regressions match this filter for this task.</p>';
 }
 function renderAudits() {
-  const a = aggregate.audit_rollup;
-  const recs = tasks.reduce((n,t) => n + t.quality.recommendations.length,0);
-  html('#rollup',[
-    [a.regressions_total,'Regressions','bad'],[a.regressions_high,'High','bad'],
-    [a.regressions_skill_induced,'Skill-induced','warn'],[a.regressions_mixed_indirect,'Mixed / indirect-skill','warn'],
-    [a.regressions_stochastic,'Stochastic',''],[a.improvements_total,'Improvements','good'],[recs,'Skill recommendations','c']
-  ].map(([n,label,cls]) => chip(`<b class="${cls}">${n}</b> ${label}`)).join(''));
   html('#audits',tasks.map((t,i) => {
-    const q = t.quality, o = q.overall;
-    const attribution = [...q.skill_clauses,...q.regressions.flatMap(v => v.clauses),...q.recommendations.flatMap(v => v.clauses)];
+    const q = t.quality, runs = arms(t), v3 = runs[2].trajectory;
+    const tally = Object.keys(fates).map((f,j) => `<span class="${fateTone[f]}">${'FPOW'[j]} ${q.v2_fate_counts[f]}</span>`).join(' / ');
     return `<details class="panel audit" ${i === active ? 'open' : ''}><summary>
-      ${icon('down')}<strong>${esc(t.title)}</strong>${chip(esc(t.category))}${verdict(q)}
-      <b class="overall">${pair(score(o.control),score(o.treatment))} <span class="${tone(o.delta)}">(${signed(o.delta)})</span></b>
-      <span class="count bad"></span><span class="good">${q.improvement_count} improvements</span>
+      ${icon('down')}<strong>${esc(t.title)}</strong>${chip(esc(t.category))}
+      ${verdict(q,0,true)}${verdict(q,1,true)}
+      <span class="triplet">${trio(fields.map(f => score(q.overall[f])))}</span>
+      <span class="count mono" title="Fixed / Partial / Open / Worsened">${tally}</span>
       <button class="basic load">${icon('play')}Load in Theater</button></summary>
-      <div class="audit-content"><h4>Judge summary</h4><p>${rich(q.executive_summary)}</p>
-      <h4>Trajectory comparison</h4><div class="behavior">${behavior.map(([key,name]) => {
-        const values = arms(t).map(run => run.trajectory[key]).map(v => typeof v === 'boolean' ? (v ? 'Yes' : 'No') : v);
-        return `<div>${name}<strong>${pair(...values)}</strong></div>`;
-      }).join('')}</div>
-      <h4>Skill clause attribution</h4>${clauses(attribution)}
+      <div class="audit-content"><h4>Executive summary</h4><p>${rich(q.executive_summary)}</p>
+      <div class="callouts"><div><h4 class="good">Strongest V3 Development</h4><p>${rich(q.strongest_v3_dev)}</p></div>
+        <div><h4 class="bad">Most Consequential Remaining Weakness</h4><p>${rich(q.main_remaining_weakness)}</p></div></div>
+      <h4>Trajectory telemetry</h4><div class="behavior">${behavior.map(([key,name]) =>
+        `<div>${name}<span class="triplet">${trio(runs.map(a => num(a.trajectory[key])))}</span></div>`).join('')}</div>
+      <div class="group checks">${arm(2)} BT.709 initial pass ${chip(v3.bt709_initial_pass ? 'Yes' : 'No',v3.bt709_initial_pass ? 'good' : 'warn')}
+        · Irrelevant stack refs read ${chip(num(v3.irrelevant_stack_refs_read))}</div>
       <div class="tabs audit-tabs">${categories.map(() => '<button></button>').join('')}</div>
       <div class="findings"></div></div></details>`;
   }).join(''));
@@ -794,10 +990,9 @@ function renderAudits() {
     $$('.audit-tabs button',el).forEach((b,j) => b.onclick = () => auditItems(i,j));
     auditItems(i,0);
   });
-  mark('#filter button','filter',filter);
-  $$('#filter button').forEach(b => b.onclick = () => {
-    filter = b.dataset.filter;
-    mark('#filter button','filter',filter);
+  html('#filter',Object.entries({all:'All V2 Fates',...fates}).map(([k,v]) => `<button data-filter="${k}">${v}</button>`).join(''));
+  choices('#filter','filter',filter,value => {
+    filter = value;
     tasks.forEach((_,i) => auditItems(i,0));
   });
   $('#expand').onclick = () => $$('.audit').forEach(el => el.open = true);
@@ -813,23 +1008,22 @@ async function start() {
   const runs = ids.reduce((sum,id) => sum + aggregate[id].runs,0);
   const passed = ids.reduce((sum,id) => sum + aggregate[id].media_pass,0);
   $$('[data-icon]').forEach(el => el.innerHTML = icon(el.dataset.icon));
-  html('#status',`<strong>${passed}/${runs} PASS</strong> · 1080p @ 24fps · ${esc(data.meta.model)}`);
-  html('#scope-summary', `${pad(tasks.length)} tasks <span>/</span> ${runs} runs <span>/</span> xhigh reasoning`);
-  html('#arms', `<span class="c">Control <code>${ids[0]}</code></span><small>vs</small><span class="t">Treatment <code>${ids[1]}</code></span>`);
+  html('#status',`<strong>${passed}/${runs} MEDIA PASS</strong> · 1080p @ 24fps · ${esc(data.meta.model)}`);
+  html('#scope-summary',`${pad(tasks.length)} tasks <span>/</span> ${runs} films <span>/</span> 3 arms <span>/</span> xhigh audit`);
+  html('#arms',ids.map((id,i) => `<span class="${classes[i]}">${arm(i)}${i ? '' : 'Control'} <code>${esc(data.meta.arm_labels[id].split(' · ')[1])}</code></span>`).join('<small>vs</small>'));
   $$('.judge').forEach(el => el.textContent = data.meta.model + ' · xhigh');
   initPricing();
   initTheater();
   html('#segments',legend(parts.map(([,name,color]) => [name,color])));
   html('#engines',legend(Object.values(engines)));
-  mark('#axis button','axis',axis);
-  $$('#axis button').forEach(b => b.onclick = () => {
-    axis = b.dataset.axis;
-    mark('#axis button','axis',axis);
-    scatterChart();
-  });
+  comparison('#frontier',value => { frontier = value; scatterChart(); });
+  comparison('#rubric',value => { rubric = value; renderMatrix(); });
+  choices('#axis','axis',axis,value => { axis = value; scatterChart(); });
+  choices('#billing','billing',billing,value => { billing = value; refreshCosts(); });
   selectPreset(pricing.default_preset);
   renderJobs();
   renderMatrix();
+  renderEmpirical();
   renderAudits();
   let lastWidth = 0;
   const observer = new ResizeObserver(() => {
@@ -837,7 +1031,6 @@ async function start() {
     if (lastWidth === width) return;
     lastWidth = width;
     renderCharts();
-    fitValues();
   });
   observer.observe($('#bars'));
   const nav = $$('nav a');
@@ -851,7 +1044,8 @@ async function start() {
   updateNav();
 }
 start().catch(err => {
-  $('#error').textContent = 'Could not load benchmark data. Reload this page to retry. ' + err.message;
+  $('#error').textContent = 'Could not open the benchmark. Start serve.py and reload this page. ' + err.message;
   $('#error').hidden = false;
   console.error(err);
 });
+
